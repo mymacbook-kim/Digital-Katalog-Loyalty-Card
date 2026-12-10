@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Latar Koral Nabila (#FF5651) -->
+  <rect width="256" height="256" rx="52" fill="#FF5651"/>
+  <!-- 4 Helai Daun Hitam di Kiri Atas Lingkaran -->
+  <g fill="#0B090A">
+    <!-- Daun 1 (Kiri Bawah) -->
+    <path d="M44 85 C56 68, 76 68, 88 80 C72 90, 56 92, 44 85 Z"/>
+    <path d="M52 82 Q70 78 84 80" stroke="#FF5651" stroke-width="2" fill="none"/>
+    <!-- Daun 2 (Tengah Kiri) -->
+    <path d="M55 46 C74 46, 90 58, 94 74 C76 72, 62 60, 55 46 Z"/>
+    <path d="M62 52 Q78 60 90 71" stroke="#FF5651" stroke-width="2" fill="none"/>
+    <!-- Daun 3 (Puncak Atas) -->
+    <path d="M98 16 C112 34, 114 54, 102 70 C90 54, 88 34, 98 16 Z"/>
+    <path d="M98 26 Q100 48 101 66" stroke="#FF5651" stroke-width="2" fill="none"/>
+    <!-- Daun 4 (Kanan Atas) -->
+    <path d="M142 38 C140 58, 128 70, 110 72 C114 54, 126 42, 142 38 Z"/>
+    <path d="M135 44 Q124 58 113 69" stroke="#FF5651" stroke-width="2" fill="none"/>
+  </g>
+  <!-- Lingkaran Sabit Hitam & Siluet Wajah Wanita Menghadap Kanan -->
+  <path fill="#0B090A" d="M132 68 C86 68, 52 104, 52 150 C52 192, 82 224, 118 232 C102 214, 96 188, 102 162 C106 142, 116 122, 114 98 C122 118, 116 142, 108 166 C102 186, 104 210, 124 234 C132 238, 140 240, 148 240 C130 228, 122 208, 126 190 C136 194, 152 194, 158 188 C162 184, 158 176, 156 172 C160 170, 164 168, 163 164 C162 161, 159 159, 161 157 C164 155, 165 152, 162 150 C166 146, 170 144, 168 139 C165 135, 160 131, 158 122 C162 122, 166 120, 168 118 C164 119, 160 119, 158 117 C157 104, 152 92, 144 84 C174 90, 196 118, 196 150 C196 182, 176 210, 150 222 C186 214, 212 184, 212 148 C212 102, 176 68, 132 68 Z"/>
+</svg>

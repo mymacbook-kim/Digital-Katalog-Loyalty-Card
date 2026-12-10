@@ -1,0 +1,108 @@
+/* 3D Stamp Handle, Smooth Transitions, Slot Pop, Confetti & Reduced-Motion Support (PRD 11.4 & Task 8) */
+.stamp-handle-overlay {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 92px;
+  height: 126px;
+  pointer-events: none;
+  z-index: 98;
+  opacity: 0;
+  transform-origin: center bottom;
+  will-change: transform, opacity;
+  transform: translate3d(-999px, -999px, 0) scale(1.25);
+  filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.34));
+}
+
+.stamp-handle-overlay.entering {
+  opacity: 1;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease-out;
+}
+
+.stamp-handle-overlay.descending {
+  opacity: 1;
+  transition: transform 280ms cubic-bezier(0.22, 0.9, 0.32, 1.04), opacity 140ms ease;
+}
+
+.stamp-handle-overlay.impact {
+  opacity: 1;
+  transition: transform 110ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.stamp-handle-overlay.ascending {
+  opacity: 0;
+  transition: transform 320ms cubic-bezier(0.4, 0, 0.2, 1), opacity 260ms ease-out;
+}
+
+.stamp-slot.newly-stamped,
+.stamp-dot.newly-stamped {
+  animation: slotPopIn 380ms cubic-bezier(0.22, 1.35, 0.4, 1) forwards;
+}
+
+@keyframes slotPopIn {
+  0% {
+    transform: scale(0.42);
+    opacity: 0.35;
+  }
+  70% {
+    transform: scale(1.14);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* Confetti Particles (transform & opacity only) */
+.confetti-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 99;
+  overflow: hidden;
+}
+
+.confetti-piece {
+  position: absolute;
+  top: -20px;
+  width: 10px;
+  height: 16px;
+  border-radius: 3px;
+  will-change: transform, opacity;
+  animation: confettiFall 1500ms cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+}
+
+@keyframes confettiFall {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--dx, 40px), 85vh, 0) rotate(var(--rot, 520deg));
+    opacity: 0;
+  }
+}
+
+/* Skeleton Shimmer via Opacity Pulse */
+.skeleton-box {
+  background: var(--skeleton);
+  border-radius: 14px;
+  animation: skeletonPulse 1200ms ease-in-out infinite alternate;
+}
+
+@keyframes skeletonPulse {
+  0% { opacity: 0.45; }
+  100% { opacity: 0.9; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+  .stamp-handle-overlay {
+    display: none !important;
+  }
+}

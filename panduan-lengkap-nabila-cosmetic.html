@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Buku Panduan Operasional & Deployment Web — Nabila Cosmetic</title>
+  <style>
+    :root {
+      --maroon: #8E0001;
+      --maroon-dark: #4A0406;
+      --gold: #D4AF37;
+      --gold-light: #F7E5A9;
+      --ink: #1C1917;
+      --muted: #57534E;
+      --bg: #FAF7F2;
+      --card: #FFFFFF;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.65;
+    }
+    .top-print-bar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--maroon-dark);
+      color: #FFF;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+      border-bottom: 2px solid var(--gold);
+    }
+    .top-print-bar button {
+      background: linear-gradient(135deg, #F7E5A9, #D4AF37);
+      color: #2A0800;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .page-wrap {
+      max-width: 900px;
+      margin: 28px auto 60px;
+      padding: 0 20px;
+    }
+    .hero-cover {
+      background: linear-gradient(135deg, var(--maroon), var(--maroon-dark));
+      color: #FFF;
+      padding: 36px 32px;
+      border-radius: 20px;
+      border: 3px solid var(--gold);
+      margin-bottom: 28px;
+      text-align: center;
+    }
+    .hero-badge {
+      display: inline-block;
+      background: rgba(212, 175, 55, 0.22);
+      border: 1px solid var(--gold);
+      color: var(--gold-light);
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .hero-cover h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      color: var(--gold-light);
+      letter-spacing: 0.03em;
+    }
+    .hero-cover p {
+      margin: 0;
+      font-size: 15px;
+      color: #FCE7F3;
+    }
+    .chapter-card {
+      background: var(--card);
+      border: 1px solid #E7E0D6;
+      border-left: 6px solid var(--maroon);
+      border-radius: 16px;
+      padding: 24px 28px;
+      margin-bottom: 22px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.04);
+      page-break-inside: avoid;
+    }
+    .chapter-card h2 {
+      margin-top: 0;
+      color: var(--maroon);
+      font-size: 20px;
+      border-bottom: 2px solid #F3EDE2;
+      padding-bottom: 8px;
+    }
+    .chapter-card h3 {
+      color: var(--maroon-dark);
+      font-size: 16px;
+      margin-top: 18px;
+      margin-bottom: 6px;
+    }
+    .callout {
+      background: #FFFBEB;
+      border: 1px solid #F59E0B;
+      border-left: 5px solid #D97706;
+      padding: 14px 16px;
+      border-radius: 10px;
+      margin: 14px 0;
+      font-size: 14px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0;
+      font-size: 13.5px;
+    }
+    th, td {
+      border: 1px solid #E5E0D8;
+      padding: 10px 12px;
+      text-align: left;
+    }
+    th {
+      background: var(--maroon);
+      color: #FFF;
+      font-weight: 700;
+    }
+    tr:nth-child(even) td {
+      background: #FAF8F5;
+    }
+    code {
+      background: #F3EFEA;
+      color: var(--maroon);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-family: Consolas, monospace;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    ul, ol {
+      padding-left: 22px;
+    }
+    li {
+      margin-bottom: 6px;
+    }
+    .checklist-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px dashed #E7E0D6;
+    }
+    .checkbox-square {
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--maroon);
+      border-radius: 4px;
+      flex-shrink: 0;
+      margin-top: 3px;
+    }
+    @media print {
+      body { background: #FFF; }
+      .top-print-bar { display: none !important; }
+      .page-wrap { margin: 0; max-width: 100%; padding: 0; }
+      .chapter-card { box-shadow: none; border: 1px solid #CCC; border-left: 5px solid var(--maroon); }
+    }
+  </style>
+</head>
+<body>
+  <div class="top-print-bar">
+    <div>
+      <strong>Buku Panduan Web PWA Nabila Cosmetic</strong> — Klik tombol di kanan untuk mencetak atau menyimpan sebagai PDF
+    </div>
+    <button onclick="window.print()">Cetak / Simpan sebagai PDF</button>
+  </div>
+
+  <div class="page-wrap">
+    <div class="hero-cover">
+      <div class="hero-badge">DOKUMEN RESMI OPERASIONAL & DEPLOYMENT (PRD v3.1)</div>
+      <h1>DIGITAL LOYALTY CARD — NABILA COSMETIC</h1>
+      <p>Panduan Lengkap 100% Web PWA (Pelanggan, Kasir, Admin & Super Admin Lewat Browser Tanpa Instal APK)</p>
+    </div>
+
+    <div class="chapter-card">
+      <h2>BAB 1: Cara Kerja Sistem QR Unik (NBL-XXXXX) & Poster QR Toko</h2>
+      <h3>1.1 Apakah QR Code Pelanggan Digenerate Otomatis dan Pasti Berbeda?</h3>
+      <p><strong>Ya, 100% otomatis dan dijamin tidak mungkin kembar.</strong></p>
+      <ul>
+        <li>Setiap pelanggan yang baru pertama kali membuka link web toko, login menggunakan akun Google (<code>@gmail.com</code>), dan mengisi profil singkat akan langsung mendapatkan kode unik berformat <code>NBL-XXXXX</code> (contoh: <code>NBL-7K9P2</code>).</li>
+        <li>Kode dibuat dengan generator kriptografis (<code>window.crypto.getRandomValues</code>) dari 31 karakter anti-ambigu (tanpa angka <code>0/1</code> dan huruf <code>O/I/L</code>) dengan lebih dari <strong>28,6 juta kombinasi</strong>.</li>
+        <li><strong>Penguncian Anti-Kembar di Database (<code>/codes/{NBL-XXXXX}</code>)</strong>: Sistem menyimpan kode ke koleksi <code>/codes/</code> secara atomik. Aturan keamanan Firestore menolak kode yang sudah pernah ada (<code>allow update: if false</code>), dan aplikasi otomatis mengacak ulang bila terjadi tabrakan.</li>
+      </ul>
+    </div>
+
+    <div class="chapter-card">
+      <h2>BAB 2: Langkah Demi Langkah Meng-online-kan Aplikasi Web (100% Web PWA Sesuai PRD v3.1)</h2>
+      <ol>
+        <li>Di halaman <strong>Google AI Studio Build</strong>, buka menu <strong>Settings / Export</strong> &gt; pilih <strong>Download ZIP / Export Project</strong>, lalu ekstrak (<em>Unzip</em>) di komputer/Mac Anda.</li>
+        <li>Buka <strong><a href="https://app.netlify.com/drop" target="_blank">https://app.netlify.com/drop</a></strong>, lalu <strong>seret (Drag &amp; Drop) HANYA folder <code>public/</code></strong> ke halaman tersebut.</li>
+        <li>Daftarkan domain <code>....netlify.app</code> Anda di <strong>Firebase Console (<code>nabila-cosmetic-loyalty</code>) &gt; Authentication &gt; Settings &gt; Authorized domains</strong>.</li>
+        <li>Pelanggan, Kasir, Admin Toko, dan Super Admin semuanya cukup membuka link web tersebut di browser HP/tablet/laptop (Chrome/Safari) tanpa perlu menginstal APK!</li>
+      </ol>
+    </div>
+  </div>
+</body>
+</html>

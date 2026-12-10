@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F7F2EC" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("nabila_app_theme");
+        var theme = saved === "dark" ? "dark" : "light";
+        document.documentElement.dataset.theme = theme;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute("content", theme === "dark" ? "#120C0E" : "#F7F2EC");
+      } catch (e) {}
+    })();
+  </script>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Nabila Loyalty" />
+  <title>Nabila Cosmetic — Kartu Member Digital</title>
+
+  <!-- Favicon & Apple Touch Icon -->
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
+  <link rel="manifest" href="./manifest.json" />
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="./css/main.css" />
+  <link rel="stylesheet" href="./css/card3d.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+  <link rel="stylesheet" href="./css/animations.css" />
+
+  <!-- Pustaka QR lokal (qrcode-generator v1.4.4 & jsQR v1.4.0) -->
+  <script src="./js/vendor/qrcode.js"></script>
+  <script src="./js/vendor/jsQR.js"></script>
+</head>
+<body>
+  <div id="app-root">
+    <!-- Bilah atas: merek, menu akun, dan pengalih mode (staf) -->
+    <header id="top-bar" class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <img src="./assets/brand-icon.jpg" alt="Ikon Nabila Cosmetic" />
+          <div class="brand-text">
+            <span id="header-store-name" class="brand-name">Nabila Cosmetic</span>
+            <span id="header-role-badge" class="brand-sub">Kartu Member</span>
+          </div>
+        </div>
+        <div id="top-bar-actions" class="topbar-actions"></div>
+      </div>
+      <div id="mode-bar" class="modebar" hidden></div>
+    </header>
+
+    <!-- Isi halaman (diganti sesuai peran & menu) -->
+    <main id="main-view" role="main"></main>
+  </div>
+
+  <!-- Gagang stempel 3D untuk animasi cap stempel -->
+  <div id="stamp-handle-overlay" class="stamp-handle-overlay" aria-hidden="true">
+    <svg viewBox="0 0 92 126" width="92" height="126" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="46" cy="24" rx="26" ry="20" fill="#B40001" stroke="#E8C77B" stroke-width="2.5"/>
+      <path d="M34 40 Q38 66 28 84 L64 84 Q54 66 58 40 Z" fill="#8E0001"/>
+      <rect x="20" y="84" width="52" height="14" rx="4" fill="#E8C77B"/>
+      <rect x="14" y="98" width="64" height="14" rx="5" fill="#241C1F" stroke="#E8C77B" stroke-width="2"/>
+      <rect x="20" y="112" width="52" height="8" rx="2" fill="#FF5651"/>
+    </svg>
+  </div>
+
+  <!-- Lapisan confetti -->
+  <div id="confetti-layer" class="confetti-layer" aria-hidden="true"></div>
+
+  <!-- Wadah modal (QR perbesar, konfirmasi, dll.) -->
+  <div id="modal-root"></div>
+
+  <!-- Tumpukan toast (notifikasi & Batalkan) -->
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+  <!-- Modul utama -->
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

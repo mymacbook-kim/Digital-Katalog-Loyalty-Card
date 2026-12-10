@@ -1,0 +1,300 @@
+/* ==========================================================================
+   Kartu Member 3D — bahan metalik halus, bingkai emas tipis, putar & miring.
+   Warna kartu tetap sama di Tema Terang maupun Gelap (kartu = benda fisik).
+   ========================================================================== */
+.card3d-stage {
+  perspective: 1200px;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  position: relative;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+}
+
+/* Bayangan dasar kartu agar terasa melayang */
+.card3d-stage::after {
+  content: "";
+  position: absolute;
+  left: 9%;
+  right: 9%;
+  bottom: -14px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(60, 10, 12, 0.34), transparent);
+  filter: blur(6px);
+  z-index: -1;
+}
+
+:root[data-theme="dark"] .card3d-stage::after {
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.7), transparent);
+}
+
+.card3d-inner {
+  width: 100%;
+  aspect-ratio: 1.586 / 1;
+  position: relative;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  border-radius: 22px;
+  cursor: pointer;
+  outline-offset: 4px;
+}
+
+.card3d-inner.smooth-return {
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.card3d-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border: 1px solid rgba(232, 199, 123, 0.62);
+  box-shadow: 0 22px 44px rgba(62, 12, 15, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  background-image:
+    radial-gradient(130% 90% at 0% 0%, rgba(255, 255, 255, 0.16), transparent 56%),
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.034) 0 1px, transparent 1px 7px),
+    linear-gradient(150deg, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.26));
+}
+
+/* Bingkai emas tipis di dalam kartu */
+.card3d-face::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: 16px;
+  border: 1px solid rgba(232, 199, 123, 0.30);
+  pointer-events: none;
+}
+
+.card-theme-crimson .card3d-face { background-color: #B40001; color: #FFF8F0; }
+.card-theme-coral .card3d-face { background-color: #B82924; color: #FFF8F0; }
+.card-theme-obsidian .card3d-face { background-color: #1F181B; color: #FFF8F0; }
+
+.card3d-front { transform: rotateY(0deg); padding: 16px 18px 12px; }
+.card3d-back { transform: rotateY(180deg); padding: 14px 18px 10px; }
+
+.card3d-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 248, 240, 0.10) 50%, transparent 62%);
+}
+
+/* ---------- Sisi depan ---------- */
+.card-front-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-2);
+  position: relative;
+  z-index: 2;
+}
+
+.card-logo-box { display: flex; align-items: center; min-width: 0; }
+
+.card-logo-img {
+  height: 40px;
+  width: auto;
+  max-width: 180px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.38));
+}
+
+.card-chip {
+  flex: none;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: rgba(11, 9, 10, 0.34);
+  border: 1px solid rgba(250, 225, 156, 0.42);
+  color: #FAE19C;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.card-front-middle {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-3);
+  position: relative;
+  z-index: 2;
+  margin-top: auto;
+  margin-bottom: var(--s-2);
+}
+
+.card-member-info { min-width: 0; }
+
+.card-member-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #FAE19C;
+  text-transform: uppercase;
+}
+
+.card-member-name {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  line-height: 1.15;
+  font-weight: 700;
+  color: #FFFFFF;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 210px;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.28);
+}
+
+.card-member-code {
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: #FFF8F0;
+  letter-spacing: 0.1em;
+}
+
+.card-stats-pills { display: flex; gap: var(--s-2); flex: none; }
+
+.card3d-face .card-stat-box {
+  min-width: 58px;
+  padding: 5px 10px;
+  text-align: center;
+  border-radius: 12px;
+  background: rgba(11, 9, 10, 0.34);
+  border: 1px solid rgba(255, 248, 240, 0.20);
+}
+
+.card3d-face .card-stat-val {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #FAE19C;
+  font-variant-numeric: tabular-nums;
+}
+
+.card3d-face .card-stat-lbl { font-size: 10px; color: #FFF8F0; font-weight: 600; }
+
+.card-front-strip {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  padding-top: 7px;
+  border-top: 1px solid rgba(255, 248, 240, 0.18);
+  font-size: 11px;
+  color: #FFF8F0;
+}
+
+.card-front-strip a { color: inherit; text-decoration: none; opacity: 0.95; }
+
+/* ---------- Sisi belakang ---------- */
+.card-back-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  position: relative;
+  z-index: 2;
+}
+
+.card-back-headline { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+.card-back-title {
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  line-height: 1.1;
+  color: #FAE19C;
+}
+
+.card-back-sub { font-size: 10.5px; line-height: 1.25; color: #FFF8F0; }
+
+.card-qr-trigger {
+  background: #FFFFFF;
+  border: 2px solid #E8C77B;
+  border-radius: 10px;
+  padding: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  width: 54px;
+  height: 54px;
+  flex: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  transition: transform 110ms ease;
+}
+
+.card-qr-trigger:active { transform: scale(0.94); }
+
+.card-qr-trigger svg,
+.card-qr-trigger img { width: 44px; height: 44px; display: block; }
+
+.stamp-slots-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px 8px;
+  align-items: center;
+  justify-items: center;
+  margin: auto 0;
+  padding: 2px 0;
+}
+
+.stamp-slot {
+  width: 100%;
+  max-width: 46px;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: rgba(255, 248, 240, 0.94);
+  border: 1.5px dashed rgba(180, 0, 1, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  color: #5C1919;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.14);
+}
+
+.stamp-slot.filled {
+  background: #FFF8F0;
+  border: 2px solid #E8C77B;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.28);
+}
+
+.card3d-back .card-front-strip { padding-top: 6px; font-size: 10.5px; line-height: 1.2; }
+
+.stamp-seal-icon {
+  width: 82%;
+  height: 82%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Petunjuk di bawah kartu */
+.card-hint {
+  margin-top: var(--s-4);
+  text-align: center;
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+  font-weight: 600;
+}

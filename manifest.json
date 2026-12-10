@@ -1,0 +1,36 @@
+{
+  "name": "Nabila Cosmetic — Kartu Member Digital",
+  "short_name": "Nabila Loyalty",
+  "description": "Kartu Member Digital 3D & Stempel Hadiah Nabila Cosmetic",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#120C0E",
+  "theme_color": "#120C0E",
+  "orientation": "portrait-primary",
+  "lang": "id-ID",
+  "icons": [
+    {
+      "src": "./icons/icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
