@@ -24,8 +24,8 @@ UI tidak perlu tahu data berasal dari mana.
   dengan data yang sama di beberapa perangkat.
 - Pemilik toko bisa melihat dasbor, mengelola katalog produk, hadiah, dan tim.
 - Menambah toko kedua = menambah satu baris `stores` + akun owner, tanpa mengubah kode.
-- Aturan bisnis (1 stempel/hari, minimal belanja, batas batal 10 menit) dijaga di server,
-  bukan di browser.
+- Aturan bisnis (1 stempel/hari, batas batal 10 menit, saldo voucher) dijaga di server,
+  bukan di browser. Minimal belanja diperiksa kasir dari struk (lihat 9.3).
 
 ## 3. Non-tujuan (sekarang)
 
@@ -88,7 +88,9 @@ kunci terpisah seperti di Firestore.
 ### 6.6 Hapus pelanggan = soft delete
 
 `customers.deleted_at` diisi, bukan baris dihapus. Riwayat transaksi tetap utuh untuk audit.
-Pendaftaran ulang oleh akun yang sama memulihkan baris lama (kode tidak berubah).
+Pelanggan terhapus tidak bisa dipakai: pencarian, stempel, tukar voucher, dan login ditolak
+dengan pesan "keanggotaan dinonaktifkan". Hanya owner yang bisa memulihkan lewat
+`restore_customer`; mendaftar ulang tidak otomatis menghidupkan saldo lama.
 
 ### 6.7 Super Admin = peran `owner` di tabel `staff`
 
@@ -150,6 +152,7 @@ Ringkas (DDL lengkap di Lampiran A):
 | `stores` | slug, nama, `settings jsonb` | satu baris per toko |
 | `staff` | email, nama, peran, aktif | PK `(store_id, email)` |
 | `customers` | profil, kode, stempel, voucher, tema | PK = `auth.users.id`, soft delete |
+| `customer_private` | email pelanggan | hanya manajer toko yang bisa baca |
 | `transactions` | stamp / void / redeem | append-only, tanpa izin tulis klien |
 | `rewards` | katalog hadiah | dikelola admin |
 | `products` | katalog produk | publik boleh baca yang aktif |
@@ -166,6 +169,7 @@ Ringkas (DDL lengkap di Lampiran A):
 | :--- | :---: | :---: | :---: | :---: |
 | Lihat profil sendiri | ✅ | – | – | – |
 | Lihat semua pelanggan toko | ❌ | ✅ | ✅ | ✅ |
+| Lihat email pelanggan | hanya sendiri | ❌ | ✅ | ✅ |
 | Beri / batalkan stempel | ❌ | ✅ (batal ≤10 mnt) | ✅ | ✅ |
 | Tukar voucher | ❌ | ✅ | ✅ | ✅ |
 | Kelola hadiah & produk | ❌ | ❌ | ✅ | ✅ |
@@ -178,6 +182,7 @@ Ringkas (DDL lengkap di Lampiran A):
 
 - `customers`: baca bila `id = auth.uid()` **atau** staf toko; tidak ada update langsung
   (tema lewat RPC); delete hanya owner (soft).
+- `customer_private`: baca hanya manajer toko (`admin`/`owner`); ditulis lewat RPC.
 - `transactions`: baca bila milik sendiri atau staf toko; tidak ada insert/update/delete klien.
 - `staff`: baca baris sendiri atau manajer toko; perubahan lewat RPC `save_staff`.
 - `rewards` / `products`: baca publik untuk yang `active`; tulis manajer.
@@ -195,6 +200,13 @@ Fungsi bantu `current_staff_role(p_store_id)` dan `is_store_manager(p_store_id)`
   sudah ditukar tidak bisa dibatalkan.
 - Tukar voucher: saldo voucher > 0 dan hadiah aktif milik toko yang sama.
 - Tidak bisa memberi stempel ke akun sendiri.
+- Minimal belanja **tidak** ditegakkan server: kasir memeriksa struk, lalu aplikasi menyimpan
+  ambang saat itu sebagai `min_spend_snapshot` untuk audit. Tidak ada input nominal.
+- Pelanggan dengan `deleted_at` tidak muncul di pencarian, tidak bisa di-stempel/di-tukar, dan
+  saat login melihat pesan "keanggotaan dinonaktifkan, hubungi toko" (bukan form daftar ulang).
+  Owner dapat memulihkan lewat `restore_customer`.
+- Email pelanggan hanya terlihat oleh manajer (admin/owner) lewat tabel `customer_private`;
+  kasir tidak pernah menerima email.
 
 ### 9.4 Prinsip
 
@@ -221,6 +233,10 @@ Catatan cloud:
 - `bootstrapAdminStoreSetup()` tidak lagi membuat data; ia hanya mengembalikan pengaturan toko.
   Seed owner, hadiah, dan produk dilakukan sekali lewat SQL (skrip di mesin sendiri).
 - `fetchAdminDashboardBundle()` memfilter `deleted_at is null` dan `store_id` toko aktif.
+- `fetchCustomerProfile()` mengembalikan profil dengan penanda `deleted: true` bila keanggotaan
+  dinonaktifkan, supaya UI bisa menampilkan layar "hubungi toko" (bukan form daftar ulang).
+- `lookupCustomerByCode()` dan `searchCustomersByPrefix()` tidak pernah mengembalikan pelanggan
+  terhapus.
 
 
 ## 11. Rencana kegiatan rinci
@@ -263,6 +279,7 @@ Catatan: 1.4 dimulai hari pertama karena persetujuan OAuth Google bisa lama.
 | 2.5 | CRUD katalog di admin memakai adaptor | B | 1 hari | Admin kelola produk |
 | 2.6 | Petakan error + status kosong/memuat | B | 0,5 hari | UX tahan gagal |
 | 2.7 | Uji 2 perangkat + matriks peran | A+B | 0,5 hari | Stempel sinkron, akses benar |
+| 2.8 | Layar "keanggotaan dinonaktifkan" + tombol Pulihkan di admin | B | 3 jam | Soft delete terlihat jelas |
 
 Selesai bila: stempel dari HP kasir terlihat di HP pelanggan setelah muat ulang, dan semua
 negatif-tes RLS ditolak.
@@ -305,9 +322,11 @@ Checklist yang harus lulus sebelum dianggap selesai:
    tukar voucher, angka dasbor, ekspor CSV.
 3. Cloud negatif: anon tidak bisa membaca pelanggan/transaksi; kasir tidak bisa insert transaksi;
    kasir tidak bisa ubah pengaturan; admin tidak bisa hapus pelanggan; pelanggan tidak bisa
-   membaca data pelanggan lain.
+   membaca data pelanggan lain; kasir tidak menerima email pelanggan.
 4. Dua perangkat: aksi kasir terlihat di perangkat pelanggan setelah muat ulang.
 5. Isolasi toko: akun toko A tidak melihat data toko B.
+6. Soft delete: pelanggan terhapus tidak bisa dicari, di-stempel, atau menukar voucher; owner
+   memulihkan lewat tombol Pulihkan dan kartu lama berlaku lagi.
 
 ## 13. Risiko & mitigasi
 
@@ -328,6 +347,12 @@ Checklist yang harus lulus sebelum dianggap selesai:
    Tombol pesan WhatsApp? Sumber foto produk?
 4. Domain: cukup `*.netlify.app` atau pakai domain sendiri?
 5. Siapa pemegang akun Supabase dan akun Google Cloud (untuk OAuth).
+6. **Penting:** apakah aplikasi Firebase lama sudah dipakai pelanggan nyata (kode `NBL-xxxxx`
+   tercetak, saldo stempel/voucher berjalan)? Jika ya, perlu fase migrasi data + penyambungan
+   ulang identitas; bukan sekadar seed.
+7. Boleh satu akun Google menjadi anggota di lebih dari satu toko? Rekomendasi: ya, dengan
+   PK `(store_id, id)` sejak awal (tambahan ±0,5 hari); tanpa itu toko kedua harus menolak
+   pelanggan lama dengan pesan khusus.
 
 ## Lampiran A — Draf DDL
 
@@ -358,7 +383,6 @@ create table customers (
   id uuid primary key references auth.users(id) on delete cascade,
   store_id uuid not null references stores(id) on delete cascade,
   name text not null check (char_length(name) between 2 and 60),
-  email citext,
   code text not null check (code ~ '^NBL-[A-Z0-9]{5}$'),
   stamps int not null default 0 check (stamps >= 0),
   card_target int not null default 10 check (card_target between 3 and 20),
@@ -375,6 +399,15 @@ create table customers (
 );
 create index customers_store_name_idx on customers (store_id, lower(name) text_pattern_ops);
 create index customers_store_last_stamp_idx on customers (store_id, last_stamp_at desc);
+
+create table customer_private (
+  store_id uuid not null references stores(id) on delete cascade,
+  customer_id uuid not null references customers(id) on delete cascade,
+  email citext not null,
+  consent_at timestamptz not null default now(),
+  consent_version text not null default 'v3.1',
+  primary key (store_id, customer_id)
+);
 
 create table rewards (
   id uuid primary key default gen_random_uuid(),
@@ -432,14 +465,15 @@ melingkar dengan `transactions`.
 
 | Fungsi | Pemakai | Inti |
 | :--- | :--- | :--- |
-| `register_customer(slug, name)` | pelanggan baru | buat kode unik, target dari pengaturan, tolak duplikat |
+| `register_customer(slug, name)` | pelanggan baru | buat kode unik, target dari pengaturan, tulis email dari JWT ke `customer_private`, tolak duplikat |
 | `set_card_theme(theme)` | pelanggan | ubah tema milik sendiri |
-| `give_stamp(customer_id)` | kasir/admin/owner | validasi rules, update kartu + transaksi |
+| `give_stamp(customer_id)` | kasir/admin/owner | validasi rules, tolak pelanggan terhapus, update kartu + transaksi |
 | `undo_last_stamp(customer_id)` | kasir/admin/owner | pulihkan snapshot, batas waktu untuk kasir |
 | `redeem_voucher(customer_id, reward_id)` | kasir/admin/owner | kurangi voucher, catat transaksi |
 | `save_staff(store_id, email, name, role, active)` | admin/owner | admin hanya boleh kasir; owner penuh |
 | `update_store_settings(store_id, settings)` | owner | validasi angka, simpan jsonb |
 | `delete_customer(customer_id)` | owner | isi `deleted_at` |
+| `restore_customer(customer_id)` | owner | kosongkan `deleted_at` |
 
 Semua fungsi: `security definer`, `search_path = public`, izin `execute` hanya untuk
 `authenticated`, dan memeriksa peran pemanggil di dalam fungsi.
