@@ -2,7 +2,7 @@
 import { el, clearNode, drawQrToCanvas, downloadTextFile, downloadDataUrl, formatRupiah, showToast } from "./utils.js";
 
 export const GUIDE_MARKDOWN_CONTENT = `# BUKU PANDUAN LENGKAP OPERASIONAL, DEPLOYMENT WEB & SOP HARIAN
-## Digital Loyalty Card — Nabila Cosmetic (PRD v3.1 — 100% Web PWA Tanpa APK)
+## Digital Loyalty Card — Cosmetic Loyalty Card (PRD v3.1 — 100% Web PWA Tanpa APK)
 
 ---
 
@@ -31,7 +31,7 @@ export const GUIDE_MARKDOWN_CONTENT = `# BUKU PANDUAN LENGKAP OPERASIONAL, DEPLO
   - Aturan keamanan Cloud Firestore (\`firestore.rules\`) mengunci dokumen \`/codes/{code}\` dengan aturan \`allow create\` hanya jika kode belum pernah ada dan \`allow update: if false\` (tidak pernah bisa ditimpa oleh siapa pun).
   - Apabila secara kebetulan kode yang diacak sudah terpakai, aplikasi otomatis mengacak kode baru hingga 5 kali percobaan sebelum disimpan.
 
-### 1.2 Perbedaan 2 Jenis QR Code di Toko Nabila Cosmetic
+### 1.2 Perbedaan 2 Jenis QR Code di Toko Cosmetic Loyalty Card
 1. **Poster QR Toko (Meja Kasir)**:
    - **Siapa yang memindai**: Pelanggan (menggunakan kamera HP / Google Lens).
    - **Isi QR**: Alamat Link Web Toko (misal \`https://member-nabilacosmetic.netlify.app\`) agar pelanggan langsung membuka halaman daftar/masuk member di browser HP tanpa instal aplikasi.
@@ -85,7 +85,7 @@ Kemudian buka Chrome atau Safari ke alamat: \`http://localhost:8000\`.
 
 ## BAB 4: CARA MENGATUR URL, MENGUNDUH PNG, & MENCETAK POSTER QR MEJA KASIR
 
-1. Buka alamat web toko Anda, lalu masuk menggunakan akun **Super Admin** (\`mymacbookalhakim@gmail.com\` / \`mylaptopalhakim@gmail.com\`) atau **Admin Toko**.
+1. Buka alamat web toko Anda, lalu masuk menggunakan akun **Super Admin** (\`superadmin@toko.id\` / \`superadmin@toko.id\`) atau **Admin Toko**.
 2. Buka **Dasbor Admin > Tim Kasir & Poster QR**.
 3. Pada bagian **Poster QR Pendaftaran Toko (Meja Kasir)**, masukkan alamat web toko Anda di kolom **Alamat Link Web Pendaftaran Toko** (contoh: \`https://member-nabilacosmetic.netlify.app\`), lalu klik **Terapkan URL ke QR**.
 4. Klik tombol **Unduh Gambar Poster (PNG)** untuk mengunduh gambar poster resolusi tinggi siap cetak (ukuran A4/A5), atau klik **Cetak Poster QR** untuk langsung mencetak / simpan PDF.
@@ -103,13 +103,13 @@ Kemudian buka Chrome atau Safari ke alamat: \`http://localhost:8000\`.
    - **Di Chrome Android**: Ketuk **Instal / Tambahkan ke Layar Utama** pada pop-up yang muncul (atau ketuk menu titik tiga \`⋮\` -> pilih **Tambahkan ke Layar Utama**).
    - **Di Safari iPhone/iPad**: Ketuk ikon **Bagikan (kotak dengan panah ke atas)** di bagian bawah Safari -> pilih **Tambah ke Layar Utama (Add to Home Screen)**.
 3. **Buka Seperti Aplikasi Asli**:
-   - Ikon **Nabila Loyalty** akan muncul di layar depan HP/tablet kasir dan terbuka layar penuh tanpa perlu file APK!
+   - Ikon **Cosmetic Loyalty Card** akan muncul di layar depan HP/tablet kasir dan terbuka layar penuh tanpa perlu file APK!
 
 ---
 
 ## BAB 6: PEMBAGIAN HAK AKSES & SOP LENGKAP (SUPER ADMIN, ADMIN TOKO, DAN KASIR WEB)
 
-### 6.1 Kewenangan Super Admin (\`mymacbookalhakim@gmail.com\` & \`mylaptopalhakim@gmail.com\`)
+### 6.1 Kewenangan Super Admin (\`superadmin@toko.id\` & \`superadmin@toko.id\`)
 - Satu-satunya yang dapat **menambahkan/menonaktifkan Admin Baru** (\`@gmail.com\`).
 - Satu-satunya yang dapat **mengubah Minimal Belanja & Pengaturan Toko (\`settings/main\`)**.
 - Satu-satunya yang dapat **menghapus akun pelanggan** di tabel pelanggan.
@@ -117,7 +117,7 @@ Kemudian buka Chrome atau Safari ke alamat: \`http://localhost:8000\`.
 
 ### 6.2 Kewenangan Admin Toko (\`role: admin\`)
 - Dapat melihat grafik analitik harian, daftar pelanggan, log transaksi, dan mengunduh laporan CSV.
-- Dapat mengelola Katalog Hadiah Voucher (\`rewards\`).
+- Dapat mengelola Hadiah Voucher (\`rewards\`).
 - Dapat **menambahkan dan mengaktifkan/menonaktifkan akun Kasir (\`@gmail.com\`)**.
 - **Tidak dapat** mengubah minimal belanja toko (\`settings/main\` terkunci hanya-baca) dan **tidak dapat** menghapus akun pelanggan.
 
@@ -137,14 +137,14 @@ Kemudian buka Chrome atau Safari ke alamat: \`http://localhost:8000\`.
 
 - [ ] Ekspor ZIP proyek dari AI Studio, lalu tarik **HANYA folder \`public/\`** ke **https://app.netlify.com/drop**.
 - [ ] Daftarkan domain \`....netlify.app\` di **Firebase Console (\`nabila-cosmetic-loyalty\`) > Authentication > Settings > Authorized domains**.
-- [ ] Login di link web dengan \`mymacbookalhakim@gmail.com\` atau \`mylaptopalhakim@gmail.com\` dan periksa pengaturan minimal belanja & katalog hadiah.
+- [ ] Login di link web dengan \`superadmin@toko.id\` atau \`superadmin@toko.id\` dan periksa pengaturan minimal belanja & hadiah.
 - [ ] Tambahkan seluruh email \`@gmail.com\` kasir di tab **Tim Kasir & Poster QR**.
 - [ ] Masukkan URL web toko pada Poster QR Toko, unduh PNG / cetak poster, dan pasang di meja kasir.
 - [ ] Buka link web di browser HP/tablet Kasir, login dengan Gmail kasir, lalu ketuk **Pasang di HP** untuk memasang pintasan layar utama.
 - [ ] **Wajib Setiap Minggu (Catatan Paket Spark PRD Langkah 9)**: Unduh **Ekspor CSV Pelanggan & Aktivitas Transaksi** dari Dasbor Admin sebagai cadangan data mingguan di komputer.
 `;
 
-// Buat dokumen HTML lengkap siap cetak PDF (A4) dengan desain mewah Nabila Cosmetic (100% Web PWA)
+// Buat dokumen HTML lengkap siap cetak PDF (A4) dengan desain mewah Cosmetic Loyalty Card (100% Web PWA)
 export function buildGuidePrintableHtml(settings = {}) {
   const minSpendFormatted = formatRupiah(settings?.minSpend || 85000);
   const stampTarget = settings?.stampTarget || 10;
@@ -154,7 +154,7 @@ export function buildGuidePrintableHtml(settings = {}) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Buku Panduan Operasional & Deployment Web — Nabila Cosmetic</title>
+  <title>Buku Panduan Operasional & Deployment Web — Cosmetic Loyalty Card</title>
   <style>
     :root {
       --maroon: #8E0001;
@@ -329,7 +329,7 @@ export function buildGuidePrintableHtml(settings = {}) {
 <body>
   <div class="top-print-bar">
     <div>
-      <strong>Buku Panduan Web PWA Nabila Cosmetic</strong> — Klik tombol di kanan untuk mencetak atau menyimpan sebagai PDF
+      <strong>Buku Panduan Web PWA Cosmetic Loyalty Card</strong> — Klik tombol di kanan untuk mencetak atau menyimpan sebagai PDF
     </div>
     <button onclick="window.print()">Cetak / Simpan sebagai PDF</button>
   </div>
@@ -351,7 +351,7 @@ export function buildGuidePrintableHtml(settings = {}) {
         <li><strong>Penguncian Anti-Kembar di Database (<code>/codes/{NBL-XXXXX}</code>)</strong>: Sistem menyimpan kode ke koleksi <code>/codes/</code> secara atomik. Aturan keamanan Firestore menolak kode yang sudah pernah ada (<code>allow update: if false</code>), dan aplikasi otomatis mengacak ulang bila terjadi tabrakan.</li>
       </ul>
 
-      <h3>1.2 Perbedaan 2 Jenis QR Code di Toko Nabila Cosmetic</h3>
+      <h3>1.2 Perbedaan 2 Jenis QR Code di Toko Cosmetic Loyalty Card</h3>
       <table>
         <thead>
           <tr>
@@ -416,7 +416,7 @@ export function buildGuidePrintableHtml(settings = {}) {
     <div class="chapter-card">
       <h2>BAB 4: Cara Mengatur URL, Mengunduh PNG, & Mencetak Poster QR Meja Kasir</h2>
       <ol>
-        <li>Buka alamat web toko Anda, lalu masuk dengan akun <strong>Super Admin</strong> (<code>mymacbookalhakim@gmail.com</code> / <code>mylaptopalhakim@gmail.com</code>) atau <strong>Admin Toko</strong>.</li>
+        <li>Buka alamat web toko Anda, lalu masuk dengan akun <strong>Super Admin</strong> (akun Super Admin yang terdaftar di koleksi staff) atau <strong>Admin Toko</strong>.</li>
         <li>Buka <strong>Dasbor Admin &gt; Tim Kasir &amp; Poster QR</strong>.</li>
         <li>Pada bagian <strong>Poster QR Pendaftaran Toko (Meja Kasir)</strong>, masukkan alamat URL web toko Anda (contoh: <code>https://member-nabilacosmetic.netlify.app</code>) lalu klik <strong>Terapkan URL ke QR</strong>.</li>
         <li>Klik <strong>Unduh Gambar Poster (PNG)</strong> untuk menyimpan file gambar siap cetak beresolusi tinggi, atau klik <strong>Cetak Poster QR</strong> untuk mencetak langsung ke kertas A5/A4 dan pasang di akrilik meja kasir.</li>
@@ -425,7 +425,7 @@ export function buildGuidePrintableHtml(settings = {}) {
 
     <div class="chapter-card">
       <h2>BAB 5: Cara Kasir & Pelanggan Memasang Pintasan Web di Layar Utama HP/Tablet (PWA)</h2>
-      <p>Kasir maupun Pelanggan dapat memasang ikon <strong>Nabila Loyalty</strong> di layar utama HP/tablet agar terbuka layar penuh seperti aplikasi asli tanpa perlu instal APK:</p>
+      <p>Kasir maupun Pelanggan dapat memasang ikon <strong>Cosmetic Loyalty Card</strong> di layar utama HP/tablet agar terbuka layar penuh seperti aplikasi asli tanpa perlu instal APK:</p>
       <ul>
         <li><strong>Di HP / Tablet Android (Google Chrome)</strong>: Buka link web toko di Chrome, ketuk tombol <strong>Pasang di HP</strong> di kanan atas aplikasi (atau ketuk ikon titik tiga <code>⋮</code> di pojok kanan atas Chrome &gt; pilih <strong>Tambahkan ke Layar Utama / Instal Aplikasi</strong>).</li>
         <li><strong>Di iPhone / iPad (Safari)</strong>: Buka link web toko di Safari, ketuk ikon <strong>Bagikan (kotak dengan panah ke atas)</strong> di bagian bawah layar Safari, gulir ke bawah, lalu ketuk <strong>Tambah ke Layar Utama (Add to Home Screen)</strong>.</li>
@@ -509,7 +509,7 @@ export function buildGuidePrintableHtml(settings = {}) {
       <h2>BAB 7: Checklist Go-Live Toko & Cadangan CSV Mingguan</h2>
       <div class="checklist-item"><div class="checkbox-square"></div><div>Ekspor ZIP proyek dari AI Studio, lalu seret <strong>HANYA folder <code>public/</code></strong> ke <strong>https://app.netlify.com/drop</strong>.</div></div>
       <div class="checklist-item"><div class="checkbox-square"></div><div>Daftarkan domain <code>....netlify.app</code> Anda di <strong>Firebase Console (<code>nabila-cosmetic-loyalty</code>) &gt; Authentication &gt; Settings &gt; Authorized domains</strong>.</div></div>
-      <div class="checklist-item"><div class="checkbox-square"></div><div>Buka link web toko, login dengan akun Super Admin (<code>mymacbookalhakim@gmail.com</code> atau <code>mylaptopalhakim@gmail.com</code>), dan periksa pengaturan minimal belanja (${minSpendFormatted}) serta katalog hadiah.</div></div>
+      <div class="checklist-item"><div class="checkbox-square"></div><div>Buka link web toko, login dengan akun Super Admin (akun Super Admin yang terdaftar di koleksi staff), dan periksa pengaturan minimal belanja (${minSpendFormatted}) serta hadiah.</div></div>
       <div class="checklist-item"><div class="checkbox-square"></div><div>Daftarkan seluruh alamat email <code>@gmail.com</code> staf kasir di menu <strong>Tim Kasir &amp; Poster QR</strong>.</div></div>
       <div class="checklist-item"><div class="checkbox-square"></div><div>Masukkan URL web toko di menu Poster QR Toko, klik <strong>Unduh Gambar Poster (PNG)</strong> atau cetak langsung, lalu pasang di meja kasir.</div></div>
       <div class="checklist-item"><div class="checkbox-square"></div><div>Buka link web toko di browser Chrome/Safari HP Kasir, login dengan Gmail kasir, lalu ketuk <strong>Pasang di HP</strong> agar tampil di layar utama HP kasir.</div></div>
@@ -568,7 +568,7 @@ export async function renderPosterCanvasPngDataUrl({ storeUrl, settings }) {
   fillRoundRect(ctx, 40, 40, 1120, 1620, 36, null, "#E6BE6A", 6);
   fillRoundRect(ctx, 58, 58, 1084, 1584, 28, null, "rgba(250, 225, 156, 0.45)", 2);
 
-  // 2. Logo Utama Nabila Cosmetic (proporsional tanpa kotak tumpang tindih)
+  // 2. Logo Utama Cosmetic Loyalty Card (proporsional tanpa kotak tumpang tindih)
   const logoImg = await loadImageForCanvas("./assets/logo-utama.svg");
   let currentY = 104;
   if (logoImg) {
@@ -690,7 +690,7 @@ export async function renderMemberCardPngDataUrl({ uniqueCode, customerName, set
 
   ctx.fillStyle = "#E5D2C5";
   ctx.font = "600 24px 'Segoe UI', Arial, sans-serif";
-  ctx.fillText("Tunjukkan QR ini ke Kasir Nabila Cosmetic saat berbelanja", 480, 985);
+  ctx.fillText("Tunjukkan QR ini ke Kasir Cosmetic Loyalty Card saat berbelanja", 480, 985);
   ctx.fillText(
     `Min. ${formatRupiah(settings?.minSpend || 85000)} = 1 Stempel · ${settings?.stampTarget || 10} Stempel = 1 Voucher Hadiah`,
     480,
@@ -737,13 +737,13 @@ export function openGuideReaderModal(settings = {}) {
       title: "4. Cara Kasir Membuka Mode Kasir di Browser HP/Tablet + Pasang Pintasan PWA",
       points: [
         "Kasir cukup membuka alamat web toko di Google Chrome (Android) atau Safari (iPhone/iPad) dan login dengan email @gmail.com kasir yang telah didaftarkan Admin.",
-        "Ketuk tombol 'Pasang di HP' di pojok kanan atas untuk menambahkan ikon Nabila Loyalty ke layar utama HP/tablet kasir (terbuka layar penuh seperti aplikasi asli tanpa APK)."
+        "Ketuk tombol 'Pasang di HP' di pojok kanan atas untuk menambahkan ikon Cosmetic Loyalty Card ke layar utama HP/tablet kasir (terbuka layar penuh seperti aplikasi asli tanpa APK)."
       ]
     },
     {
       title: "5. Pembagian Kewenangan & Cadangan CSV Mingguan",
       points: [
-        "Super Admin Utama (mymacbookalhakim@gmail.com & mylaptopalhakim@gmail.com): Akses penuh, satu-satunya yang bisa menambah Admin baru, mengubah Minimal Belanja (settings/main), dan menghapus pelanggan.",
+        "Super Admin Utama (akun Super Admin di koleksi staff): Akses penuh, satu-satunya yang bisa menambah Admin baru, mengubah Minimal Belanja (settings/main), dan menghapus pelanggan.",
         "Admin Toko (role: admin): Bisa menambah/menonaktifkan Kasir (@gmail.com), mengelola hadiah, melihat analitik & unduh CSV. Tidak bisa mengubah minimal belanja dan tidak bisa menghapus pelanggan.",
         "Kasir Web (role: cashier): Scan QR pelanggan langsung dari browser (Kamera Live / Foto QR / Kode NBL-XXXXX), beri +1 stempel, batalkan stempel salah tekan (maks. 10 menit), dan tukar voucher hadiah.",
         "Wajib Setiap Minggu (PRD Langkah 9): Unduh Ekspor CSV Pelanggan & Log Transaksi dari Dasbor Admin sebagai cadangan data di komputer."
@@ -780,7 +780,7 @@ export function openGuideReaderModal(settings = {}) {
           el("h2", {
             className: "section-title",
             style: { margin: "0", color: "var(--accent-gold-light)" },
-            textContent: "Buku Panduan Web PWA Nabila Cosmetic (PRD v3.1)"
+            textContent: "Buku Panduan Web PWA Cosmetic Loyalty Card (PRD v3.1)"
           }),
           el("button", {
             type: "button",
@@ -802,7 +802,7 @@ export function openGuideReaderModal(settings = {}) {
             textContent: "Unduh File HTML (Siap Cetak PDF)",
             onClick: () => {
               const html = buildGuidePrintableHtml(settings);
-              downloadTextFile("Panduan-Lengkap-Nabila-Cosmetic.html", html, "text/html;charset=utf-8;");
+              downloadTextFile("Panduan-Lengkap-Cosmetic-Loyalty-Card.html", html, "text/html;charset=utf-8;");
               showToast("File Panduan HTML (Siap Cetak PDF) berhasil diunduh.");
             }
           }),

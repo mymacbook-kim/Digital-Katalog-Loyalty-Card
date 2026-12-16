@@ -1,7 +1,7 @@
-// Pengaturan Toko (Khusus Super Admin) & Kelola Katalog Hadiah oleh Admin (tampilan baru)
+// Pengaturan Toko (Khusus Super Admin) & Kelola Hadiah oleh Admin (tampilan baru)
 import { el, clearNode, showToast } from "../utils.js";
 import { createRewardIcon, REWARD_ICON_LABELS, createIcon } from "../icons.js";
-import { REWARD_EMOJIS, isSuperAdminEmail } from "../config.js";
+import { REWARD_EMOJIS, isSuperAdminUser } from "../config.js";
 import {
   updateStoreSettingsAdmin,
   fetchAllRewardsAdmin,
@@ -19,12 +19,12 @@ function field(label, input, hint = "") {
 
 export function renderAdminManageView({ currentUser, settings, onSettingsSaved }) {
   const container = el("div", { className: "stack", style: { gap: "var(--s-5)" } });
-  const callerIsSuperAdmin = isSuperAdminEmail(currentUser?.email);
+  const callerIsSuperAdmin = isSuperAdminUser(currentUser);
 
   // 1. Form Pengaturan Toko — hanya Super Admin yang dapat mengubah
   const mk = (props) => el("input", { className: "input", disabled: !callerIsSuperAdmin, ...props });
 
-  const storeNameInput = mk({ type: "text", value: settings?.storeName || "Nabila Cosmetic", maxLength: 80 });
+  const storeNameInput = mk({ type: "text", value: settings?.storeName || "Cosmetic Loyalty Card", maxLength: 80 });
   const minSpendInput = mk({ type: "number", inputmode: "numeric", value: String(settings?.minSpend || 85000), min: 1000, max: 10000000 });
   const stampTargetInput = mk({ type: "number", inputmode: "numeric", value: String(settings?.stampTarget || 10), min: 3, max: 20 });
   const cooldownInput = mk({ type: "number", inputmode: "numeric", value: String(settings?.cooldownSeconds || 60), min: 0, max: 86400 });
@@ -74,7 +74,7 @@ export function renderAdminManageView({ currentUser, settings, onSettingsSaved }
         }
 
         const payload = {
-          storeName: storeNameInput.value.trim() || "Nabila Cosmetic",
+          storeName: storeNameInput.value.trim() || "Cosmetic Loyalty Card",
           minSpend,
           stampTarget,
           oneStampPerDay: Boolean(oneStampCheckbox.checked),
@@ -108,7 +108,7 @@ export function renderAdminManageView({ currentUser, settings, onSettingsSaved }
             className: "lead",
             textContent: callerIsSuperAdmin
               ? "Perubahan minimal belanja langsung berlaku di semua layar. Target stempel hanya berlaku untuk kartu baru."
-              : "Aturan toko dikunci untuk Super Admin utama. Admin biasa tetap bisa mengelola Katalog Hadiah di bawah."
+              : "Aturan toko dikunci untuk Super Admin utama. Admin biasa tetap bisa mengelola Hadiah di bawah."
           })
         ]),
         badge(callerIsSuperAdmin ? "Akses penuh Super Admin" : "Hanya baca", { icon: callerIsSuperAdmin ? "shield-check" : "lock" })
@@ -142,7 +142,7 @@ export function renderAdminManageView({ currentUser, settings, onSettingsSaved }
     ]
   );
 
-  // 2. Kelola Katalog Hadiah — tidak dihapus, hanya dinonaktifkan
+  // 2. Kelola Hadiah — tidak dihapus, hanya dinonaktifkan
   const rewardsListWrap = el("div", { className: "list" });
   const rwTitleInput = el("input", { type: "text", className: "input", placeholder: "Nama hadiah (maks. 60 karakter)", maxLength: 60 });
   const rwDescInput = el("input", { type: "text", className: "input", placeholder: "Deskripsi singkat hadiah", maxLength: 200 });
@@ -207,7 +207,7 @@ export function renderAdminManageView({ currentUser, settings, onSettingsSaved }
 
   const rewardsCard = el("div", { className: "card stack" }, [
     el("div", {}, [
-      el("h2", { className: "h2", textContent: "Katalog hadiah voucher" }),
+      el("h2", { className: "h2", textContent: "Hadiah voucher" }),
       el("p", {
         className: "lead",
         textContent: "Hadiah lama tidak dihapus agar riwayat transaksi tetap utuh, tetapi bisa dinonaktifkan kapan saja."

@@ -1,5 +1,5 @@
 // Router Utama & Pengendali State Berbasis onAuthStateChanged + Pintasan Web PWA (tampilan baru)
-import { DEFAULT_STORE_SETTINGS, isSuperAdminEmail } from "./config.js";
+import { DEFAULT_STORE_SETTINGS, isSuperAdminUser } from "./config.js";
 import { el, clearNode, showToast, initAppTheme, getAppTheme, applyAppTheme } from "./utils.js";
 import { createIcon, createGoogleMark } from "./icons.js";
 import {
@@ -9,6 +9,7 @@ import {
   signInWithGooglePopup,
   signOutAccount
 } from "./auth.js";
+import { signInWithJuriToken } from "./firebase.js";
 import {
   fetchStoreSettings,
   fetchCallerStaffRole,
@@ -53,7 +54,7 @@ window.addEventListener("beforeinstallprompt", (ev) => {
 
 window.addEventListener("appinstalled", () => {
   deferredInstallPrompt = null;
-  showToast("Pintasan Nabila Loyalty berhasil dipasang di layar utama HP.");
+  showToast("Pintasan Cosmetic Loyalty Card berhasil dipasang di layar utama HP.");
   renderTopHeaderActions();
 });
 
@@ -74,7 +75,7 @@ export function openPwaInstallGuideModal() {
       el("p", {
         className: "lead",
         style: { marginBottom: "var(--s-4)" },
-        textContent: "Pasang ikon Nabila Cosmetic di layar utama agar terbuka layar penuh dalam 1 ketukan."
+        textContent: "Pasang ikon Cosmetic Loyalty Card di layar utama agar terbuka layar penuh dalam 1 ketukan."
       }),
       el("div", { className: "stack-sm", style: { marginBottom: "var(--s-5)" } }, [
         guideRow(
@@ -107,6 +108,9 @@ async function handleInstallPwaClick() {
 
 async function handleSignOut() {
   stopActiveCameraStream();
+  try {
+    sessionStorage.removeItem(JURI_ROLE_PICK_KEY);
+  } catch (e) {}
   await signOutAccount();
   showToast("Berhasil keluar dari akun.");
 }
@@ -218,6 +222,174 @@ function buildAccountMenu(wrapper) {
   return el("div", { className: "menu-panel", role: "menu" }, items);
 }
 
+const JURI_ROLE_PICK_KEY = "cosmetic_juri_pick_role";
+
+async function requestJuriToken(code) {
+  const res = await fetch("/.netlify/functions/juri-login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code })
+  });
+  let payload = {};
+  try {
+    payload = await res.json();
+  } catch (e) {}
+  if (!res.ok) throw new Error(payload.error || "Kode juri tidak valid.");
+  if (!payload.token) throw new Error("Server tidak mengembalikan token.");
+  return payload.token;
+}
+
+function openJuriCodeModal() {
+  let submitting = false;
+  const input = el("input", {
+    id: "juri-code-input",
+    type: "text",
+    className: "input input-xl",
+    placeholder: "Masukkan kode juri",
+    autocomplete: "off",
+    spellcheck: "false"
+  });
+  const statusLine = el("p", { className: "hint", textContent: "" });
+
+  const submitBtn = el("button", {
+    type: "submit",
+    className: "btn btn-primary btn-lg btn-block",
+    textContent: "Masuk sebagai Juri"
+  });
+
+  const form = el(
+    "form",
+    {
+      className: "stack",
+      onSubmit: async (ev) => {
+        ev.preventDefault();
+        if (submitting) return;
+        const code = String(input.value || "").trim();
+        if (!code) {
+          statusLine.textContent = "Kode juri wajib diisi.";
+          input.focus();
+          return;
+        }
+        submitting = true;
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Memeriksa kode…";
+        statusLine.textContent = "";
+        try {
+          const token = await requestJuriToken(code);
+          try {
+            sessionStorage.setItem(JURI_ROLE_PICK_KEY, "1");
+          } catch (e) {}
+          handle.close();
+          await signInWithJuriToken(token);
+        } catch (err) {
+          submitting = false;
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Masuk sebagai Juri";
+          statusLine.textContent = err.message || "Kode juri tidak valid.";
+          try {
+            sessionStorage.removeItem(JURI_ROLE_PICK_KEY);
+          } catch (e) {}
+        }
+      }
+    },
+    [
+      el("div", { className: "field" }, [
+        el("label", { className: "label", for: "juri-code-input", textContent: "Kode juri" }),
+        input,
+        el("span", { className: "hint", textContent: "Kode diberikan panitia untuk juri lomba. Tidak terlihat di halaman web." })
+      ]),
+      statusLine,
+      submitBtn
+    ]
+  );
+
+  const handle = openModal({
+    label: "Masuk dengan Kode Juri",
+    content: [
+      el("h2", { className: "h2", textContent: "Akses Juri" }),
+      el("p", {
+        className: "lead",
+        style: { marginBottom: "var(--s-4)" },
+        textContent: "Masukkan kode khusus dari panitia, lalu pilih peran yang ingin diuji: Admin, Kasir, atau Pelanggan."
+      }),
+      form
+    ]
+  });
+  setTimeout(() => input.focus(), 50);
+}
+
+function renderRolePickerScreen() {
+  const mainView = document.getElementById("main-view");
+  if (!mainView) return;
+  clearNode(mainView);
+  renderTopHeaderActions();
+  window.scrollTo({ top: 0 });
+
+  const pick = (role) => {
+    try {
+      sessionStorage.setItem(JURI_ROLE_PICK_KEY, role);
+    } catch (e) {}
+    if (role === "admin") {
+      appState.role = "admin";
+      appState.isSuperAdmin = true;
+      appState.activeMode = "admin";
+      bootstrapAdminStoreSetup()
+        .then((settings) => {
+          if (settings) appState.settings = { ...appState.settings, ...settings };
+        })
+        .catch(() => {});
+    } else if (role === "cashier") {
+      appState.role = "cashier";
+      appState.isSuperAdmin = false;
+      appState.activeMode = "cashier";
+    } else {
+      appState.role = "customer";
+      appState.isSuperAdmin = false;
+      appState.activeMode = "customer";
+    }
+    renderAuthenticatedScreen();
+  };
+
+  const roleCard = (iconName, title, text, role) =>
+    el(
+      "button",
+      {
+        type: "button",
+        className: "card",
+        style: { textAlign: "left", cursor: "pointer", width: "100%" },
+        onClick: () => pick(role)
+      },
+      [
+        el("div", { className: "row", style: { alignItems: "flex-start" } }, [
+          el("div", { className: "item-icon" }, [createIcon(iconName, 22)]),
+          el("div", { className: "item-main" }, [
+            el("div", { className: "item-title", textContent: title }),
+            el("div", { className: "item-sub", textContent: text })
+          ])
+        ])
+      ]
+    );
+
+  mainView.appendChild(
+    el("div", { className: "page no-nav", style: { paddingTop: "var(--s-6)" } }, [
+      el("div", { className: "stack-sm", style: { marginBottom: "var(--s-5)" } }, [
+        el("span", { className: "eyebrow", textContent: "Akses juri aktif" }),
+        el("h1", { className: "h1", textContent: "Pilih peran untuk diuji" }),
+        el("p", {
+          className: "lead",
+          style: { fontSize: "var(--fs-md)" },
+          textContent: "Kamu bisa berpindah peran lagi lewat bilah mode di bawah bilah atas setelah masuk."
+        })
+      ]),
+      el("div", { className: "stack" }, [
+        roleCard("shield-check", "Admin (Super Admin)", "Dasbor, pengaturan toko, tim kasir, hadiah, ekspor CSV.", "admin"),
+        roleCard("scan-line", "Kasir", "Cari pelanggan, beri stempel, batalkan, dan tukar voucher.", "cashier"),
+        roleCard("user", "Pelanggan", "Kartu member 3D, QR pribadi, voucher, dan riwayat stempel.", "customer")
+      ])
+    ])
+  );
+}
+
 function renderLoginScreen() {
   const mainView = document.getElementById("main-view");
   if (!mainView) return;
@@ -253,6 +425,17 @@ function renderLoginScreen() {
     [createGoogleMark(20), "Masuk dengan Google"]
   );
 
+  const juriBtn = el(
+    "button",
+    {
+      type: "button",
+      id: "btn-juri-login",
+      className: "btn btn-secondary btn-block",
+      onClick: openJuriCodeModal
+    },
+    [createIcon("shield-check", 18), "Masuk dengan kode juri"]
+  );
+
   const step = (n, strong, rest) =>
     el("div", { className: "step" }, [
       el("span", { className: "step-num", textContent: String(n) }),
@@ -264,10 +447,15 @@ function renderLoginScreen() {
   mainView.appendChild(
     el("div", { className: "page no-nav", style: { paddingTop: "var(--s-6)" } }, [
       el("div", { className: "card hero-panel" }, [
-        el("img", { className: "hero-media", src: "./assets/brand-logo.jpg", alt: "Logo Nabila Cosmetic" }),
+        el("img", {
+          className: "hero-media",
+          src: "./assets/brand-logo.jpg",
+          alt: "Cosmetic Loyalty Card",
+          onerror: "this.style.display='none'"
+        }),
         el("div", { className: "hero-panel-body" }, [
           el("div", {}, [
-            el("h1", { className: "h1", textContent: "Kartu member digital" }),
+            el("h1", { className: "h1", textContent: "Cosmetic Loyalty Card" }),
             el("p", {
               className: "lead",
               style: { marginTop: "var(--s-2)", fontSize: "var(--fs-md)" },
@@ -280,6 +468,8 @@ function renderLoginScreen() {
             step(3, `Kumpulkan ${target} stempel`, "lalu tukar dengan voucher hadiah.")
           ]),
           loginBtn,
+          el("div", { className: "divider" }),
+          juriBtn,
           el("p", { className: "note-line", textContent: "Yang disimpan hanya nama, email, dan riwayat stempel kamu." })
         ])
       ])
@@ -301,7 +491,7 @@ function renderTopHeaderActions() {
   }
 
   if (storeNameEl) {
-    storeNameEl.textContent = appState.settings?.storeName || "Nabila Cosmetic";
+    storeNameEl.textContent = appState.settings?.storeName || "Cosmetic Loyalty Card";
   }
 
   if (!appState.user) {
@@ -402,7 +592,7 @@ function renderTopHeaderActions() {
 
 async function handleBootstrapAdmin() {
   try {
-    showToast("Menyiapkan pengaturan awal toko & katalog hadiah…");
+    showToast("Menyiapkan pengaturan awal toko & hadiah…");
     const newSettings = await bootstrapAdminStoreSetup();
     appState.settings = { ...appState.settings, ...(newSettings || {}) };
     appState.role = "admin";
@@ -455,7 +645,7 @@ function renderAuthenticatedScreen() {
           appState.customerProfile = newProfile;
           renderAuthenticatedScreen();
         },
-        onBootstrapAdmin: isSuperAdminEmail(appState.user?.email) ? handleBootstrapAdmin : null
+        onBootstrapAdmin: isSuperAdminUser(appState.user) ? handleBootstrapAdmin : null
       })
     );
     return;
@@ -538,13 +728,9 @@ function initApp() {
     }
 
     renderSkeletonScreen();
+    let showRolePick = false;
     try {
-      const isSuper = isSuperAdminEmail(user.email);
-      if (isSuper) {
-        try {
-          await bootstrapAdminStoreSetup();
-        } catch (e) {}
-      }
+      const isSuper = isSuperAdminUser(user);
 
       const [settings, staffInfo, customerProfile] = await Promise.all([
         fetchStoreSettings(),
@@ -556,7 +742,30 @@ function initApp() {
       appState.role = isSuper ? "admin" : staffInfo.active ? staffInfo.role : "customer";
       appState.customerProfile = customerProfile || null;
 
-      if (appState.role === "admin") {
+      // Super Admin lewat dokumen staff (login Google) belum punya custom claim,
+      // jadi tandai di objek user agar kontrol Super Admin ikut tampil.
+      if (appState.isSuperAdmin) {
+        user.claims = { ...(user.claims || {}), superAdmin: true };
+        try {
+          await bootstrapAdminStoreSetup();
+        } catch (e) {}
+      }
+
+      let pendingJuriPick = "";
+      try {
+        pendingJuriPick = sessionStorage.getItem(JURI_ROLE_PICK_KEY) || "";
+      } catch (e) {}
+      if (user.claims?.juri === true) {
+        if (pendingJuriPick === "1") {
+          showRolePick = true;
+        } else if (["admin", "cashier", "customer"].includes(pendingJuriPick)) {
+          appState.role = pendingJuriPick;
+          appState.isSuperAdmin = pendingJuriPick === "admin";
+        }
+      }
+      if (showRolePick) {
+        // Pilihan peran ditampilkan sebelum layar utama.
+      } else if (appState.role === "admin") {
         appState.activeMode = "admin";
       } else if (appState.role === "cashier") {
         appState.activeMode = "cashier";
@@ -564,13 +773,17 @@ function initApp() {
         appState.activeMode = "customer";
       }
     } catch (err) {
-      const isSuper = isSuperAdminEmail(user.email);
+      const isSuper = isSuperAdminUser(user);
       appState.isSuperAdmin = isSuper;
       appState.role = isSuper ? "admin" : "customer";
       appState.activeMode = isSuper ? "admin" : "customer";
     } finally {
       appState.isBootstrapping = false;
-      renderAuthenticatedScreen();
+      if (showRolePick) {
+        renderRolePickerScreen();
+      } else {
+        renderAuthenticatedScreen();
+      }
     }
   });
 }

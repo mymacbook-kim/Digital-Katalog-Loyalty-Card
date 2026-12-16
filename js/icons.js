@@ -1,4 +1,4 @@
-// Sistem ikon lokal Nabila Cosmetic: satu keluarga ikon garis (Lucide, lisensi ISC), tanpa CDN.
+// Sistem ikon lokal Cosmetic Loyalty Card: satu keluarga ikon garis (Lucide, lisensi ISC), tanpa CDN.
 // Semua ikon: stroke 1.5, currentColor, ukuran bawaan 18 px. Hanya nama dari daftar ini yang dapat dirender,
 // jadi tidak ada SVG dari input pengguna. Ikon dibuat lewat createElementNS (tanpa innerHTML).
 const SVG_NS = "http://www.w3.org/2000/svg";

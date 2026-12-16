@@ -8,7 +8,7 @@ import {
   downloadDataUrl,
   showToast
 } from "../utils.js";
-import { isSuperAdminEmail, SUPER_ADMIN_EMAILS } from "../config.js";
+import { isSuperAdminUser } from "../config.js";
 import { setLabel, createIcon } from "../icons.js";
 import { fetchAllStaffAdmin, saveStaffMemberAdmin } from "../db.js";
 import {
@@ -40,7 +40,7 @@ function field(label, input, hint = "") {
 export function renderAdminStaffAndPosterView({ currentUser, settings }) {
   const container = el("div", { className: "stack", style: { gap: "var(--s-5)" } });
   const callerEmail = (currentUser?.email || "").trim().toLowerCase();
-  const callerIsSuperAdmin = isSuperAdminEmail(callerEmail);
+  const callerIsSuperAdmin = isSuperAdminUser(currentUser);
 
   // 1. Kartu Buku Panduan Operasional & Deployment Lengkap
   const guideCard = el("div", { className: "card card-gold stack no-print" }, [
@@ -64,7 +64,7 @@ export function renderAdminStaffAndPosterView({ currentUser, settings }) {
         textContent: "Unduh Panduan HTML (Siap Cetak PDF)",
         onClick: () => {
           const html = buildGuidePrintableHtml(settings);
-          downloadTextFile("Panduan-Lengkap-Nabila-Cosmetic.html", html, "text/html;charset=utf-8;");
+          downloadTextFile("Panduan-Lengkap-Cosmetic-Loyalty-Card.html", html, "text/html;charset=utf-8;");
           showToast("Panduan HTML (Siap Cetak PDF) berhasil diunduh.");
         }
       }),
@@ -130,7 +130,7 @@ export function renderAdminStaffAndPosterView({ currentUser, settings }) {
 
     list.forEach((st) => {
       const targetEmail = (st.email || "").trim().toLowerCase();
-      const targetIsSuperAdmin = isSuperAdminEmail(targetEmail);
+      const targetIsSuperAdmin = Boolean(st.isSuperAdmin);
       const isSelf = targetEmail === callerEmail;
       const targetRoleLabel = targetIsSuperAdmin ? "Super Admin Utama" : st.role === "admin" ? "Admin" : "Kasir";
 
@@ -150,7 +150,7 @@ export function renderAdminStaffAndPosterView({ currentUser, settings }) {
             try {
               await saveStaffMemberAdmin({
                 email: targetEmail,
-                name: st.name || "Staf Nabila",
+                name: st.name || "Staf Cosmetic",
                 role: st.role || "cashier",
                 active: !st.active
               });
@@ -187,7 +187,7 @@ export function renderAdminStaffAndPosterView({ currentUser, settings }) {
         el("p", {
           className: "lead",
           textContent: callerIsSuperAdmin
-            ? `Anda masuk sebagai Super Admin (${SUPER_ADMIN_EMAILS.join(" / ")}). Anda dapat menambahkan Admin baru maupun akun Kasir (wajib @gmail.com).`
+            ? "Anda masuk sebagai Super Admin. Anda dapat menambahkan Admin baru maupun akun Kasir (wajib @gmail.com)."
             : "Anda masuk sebagai Admin. Anda dapat menambahkan dan mengaktifkan/menonaktifkan akun Kasir (@gmail.com). Penambahan Admin baru khusus untuk Super Admin utama."
         })
       ]),
@@ -291,7 +291,7 @@ export function renderAdminStaffAndPosterView({ currentUser, settings }) {
       downloadPngBtn.textContent = "Merender PNG…";
       try {
         const pngDataUrl = await renderPosterCanvasPngDataUrl({ storeUrl: activePosterUrl, settings });
-        downloadDataUrl("Poster-QR-Meja-Kasir-Nabila-Cosmetic.png", pngDataUrl);
+        downloadDataUrl("Poster-QR-Meja-Kasir-Cosmetic-Loyalty-Card.png", pngDataUrl);
         showToast("Gambar Poster QR (PNG resolusi tinggi) berhasil diunduh.");
       } catch (err) {
         showToast("Gagal membuat gambar PNG poster: " + (err?.message || err));
@@ -344,8 +344,9 @@ export function renderAdminStaffAndPosterView({ currentUser, settings }) {
     el("div", { className: "poster-print-card" }, [
       el("img", {
         src: "./assets/logo-utama.svg",
-        alt: "NABILA COSMETIC",
-        style: { width: "100%", maxWidth: "280px", height: "auto", display: "block", margin: "0 auto var(--s-3)" }
+        alt: "COSMETIC LOYALTY CARD",
+        style: { width: "100%", maxWidth: "280px", height: "auto", display: "block", margin: "0 auto var(--s-3)" },
+        onerror: "this.style.display='none'"
       }),
       el("h3", {
         style: { fontFamily: "var(--font-display)", fontSize: "var(--fs-xl)", fontWeight: "700", color: "#FAE19C", margin: "0 0 var(--s-1)" },

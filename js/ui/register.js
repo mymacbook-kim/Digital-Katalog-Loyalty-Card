@@ -52,7 +52,7 @@ export function renderRegisterView({ user, settings, onRegistered, onBootstrapAd
         submitBtn.textContent = "Memproses…";
         try {
           const profile = await registerNewCustomer(cleanName);
-          showToast("Kartu Member Nabila Cosmetic berhasil dibuat.");
+          showToast("Kartu Member Cosmetic Loyalty Card berhasil dibuat.");
           if (typeof onRegistered === "function") {
             onRegistered(profile);
           }
@@ -73,7 +73,7 @@ export function renderRegisterView({ user, settings, onRegistered, onBootstrapAd
       el("label", { className: "checkbox-row", for: "reg-privacy-consent" }, [
         consentCheckbox,
         el("span", {
-          textContent: "Saya setuju data nama, email, dan riwayat stempel disimpan oleh Nabila Cosmetic (UU PDP No. 27/2022)."
+          textContent: "Saya setuju data nama, email, dan riwayat stempel disimpan oleh Cosmetic Loyalty Card (UU PDP No. 27/2022)."
         })
       ]),
       submitBtn

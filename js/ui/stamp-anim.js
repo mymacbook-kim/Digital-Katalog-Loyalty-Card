@@ -1,6 +1,17 @@
 // Animasi Gagang Stempel 3D, Suara Ketukan (Web Audio API), Getar, dan Confetti Kartu Penuh (PRD 11.4 & Tugas 8)
 import { el } from "../utils.js";
 
+// Fallback stempel saat folder assets masih kosong (sebelum logo diunggah).
+const STAMP_FALLBACK_SVG =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#B40001" stroke="#E8C77B" stroke-width="4"/><path d="M18 33l9 9 19-20" stroke="#F7E7C6" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  );
+function stampFallback(img) {
+  img.onerror = null;
+  img.src = STAMP_FALLBACK_SVG;
+}
+
 let sharedAudioCtx = null;
 let cachedThudNoiseBuffer = null;
 let isAudioMuted = localStorage.getItem("nabila_audio_muted") === "true";
@@ -289,7 +300,8 @@ export async function playStampHandleSequence({ cardComponent, targetSlotIndex, 
           src: "./assets/favicon.svg",
           alt: `Stempel ${targetSlotIndex + 1}`,
           className: "stamp-seal-icon",
-          style: { transform: `rotate(${rotDeg}deg)` }
+          style: { transform: `rotate(${rotDeg}deg)` },
+          onerror: (ev) => stampFallback(ev.currentTarget)
         })
       );
     }

@@ -1,36 +1,17 @@
-// Login demo (simulasi tombol Google) — tanpa Firebase Auth.
-import { el } from "./utils.js";
-import { openModal, initials } from "./ui/kit.js";
-import { DEMO_ACCOUNTS } from "./store.js";
+// Autentikasi Cosmetic Loyalty Card via Firebase Auth (Google).
+// Login demo akun dipilih di landing: "Masuk dengan Google" atau "Masuk dengan kode juri".
+import {
+  subscribeAuthState as fbSubscribeAuthState,
+  signInWithGoogle as fbSignInWithGoogle,
+  signOutAccount as fbSignOutAccount,
+  getCurrentUser as fbGetCurrentUser,
+  initFirebase
+} from "./firebase.js";
 
-const SESSION_KEY = "nabila_demo_session_v1";
+initFirebase();
 
 const authListeners = new Set();
 let currentAuthUser = null;
-
-function loadSession() {
-  try {
-    const raw = localStorage.getItem(SESSION_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed || !parsed.uid || !parsed.email) return null;
-    return {
-      uid: parsed.uid,
-      email: parsed.email,
-      displayName: parsed.displayName || "",
-      emailVerified: true
-    };
-  } catch (e) {
-    return null;
-  }
-}
-
-function saveSession(user) {
-  try {
-    if (user) localStorage.setItem(SESSION_KEY, JSON.stringify(user));
-    else localStorage.removeItem(SESSION_KEY);
-  } catch (e) {}
-}
 
 function notifyAuthListeners() {
   authListeners.forEach((cb) => {
@@ -44,7 +25,6 @@ function notifyAuthListeners() {
 
 function setCurrentUser(user) {
   currentAuthUser = user;
-  saveSession(user);
   notifyAuthListeners();
 }
 
@@ -80,7 +60,7 @@ export function renderInAppBrowserGuard(info) {
 
   return el("div", { className: "page no-nav", style: { paddingTop: "var(--s-7)" } }, [
     el("div", { className: "card hero-panel" }, [
-      el("img", { className: "hero-media", src: "./assets/brand-logo.jpg", alt: "Nabila Cosmetic" }),
+      el("img", { className: "hero-media", src: "./assets/brand-logo.jpg", alt: "Cosmetic Loyalty Card", onerror: "this.style.display='none'" }),
       el("div", { className: "hero-panel-body" }, [
         el("div", { className: "stack-sm" }, [
           el("h1", { className: "h1", textContent: `Buka di ${browserName}` }),
@@ -120,92 +100,46 @@ export function renderInAppBrowserGuard(info) {
 
 export function subscribeAuthState(callback) {
   authListeners.add(callback);
-  if (!currentAuthUser) {
-    currentAuthUser = loadSession();
-  }
-  Promise.resolve().then(() => {
-    if (authListeners.has(callback)) callback(currentAuthUser);
-  });
-  return () => authListeners.delete(callback);
-}
-
-function renderAccountPicker() {
-  let settled = false;
-  let closeModal = () => {};
-
-  const choose = (account) => {
-    if (settled) return;
-    settled = true;
-    const user = {
-      uid: account.uid,
-      email: account.email,
-      displayName: account.displayName,
-      emailVerified: true
-    };
-    closeModal();
+  const unsubscribe = fbSubscribeAuthState((user) => {
     setCurrentUser(user);
-    resolveSelection(user);
+  });
+  return () => {
+    authListeners.delete(callback);
+    unsubscribe();
   };
-
-  let resolveSelection = () => {};
-
-  const accountButton = (account) =>
-    el(
-      "button",
-      {
-        type: "button",
-        className: "menu-item",
-        onClick: () => choose(account)
-      },
-      [
-        el("div", { className: "avatar-lg", textContent: initials(account.displayName) }),
-        el("div", { className: "menu-head-text" }, [
-          el("div", { className: "menu-head-name", textContent: account.displayName }),
-          el("div", { className: "menu-head-mail", textContent: `${account.roleLabel} · ${account.email}` }),
-          el("div", { className: "note-line", style: { marginTop: "2px" }, textContent: account.hint })
-        ]),
-        el("div", { className: "item-end" }, [el("span", { className: "badge", textContent: account.roleLabel })])
-      ]
-    );
-
-  const modal = openModal({
-    label: "Pilih akun demo",
-    onClose: () => {
-      if (!settled) {
-        settled = true;
-        rejectSelection(new Error("Masuk dibatalkan."));
-      }
-    },
-    content: [
-      el("h2", { className: "h2", textContent: "Pilih akun demo" }),
-      el("p", {
-        className: "lead",
-        style: { marginBottom: "var(--s-4)", fontSize: "var(--fs-sm)" },
-        textContent:
-          "Login Google disimulasikan untuk demo lomba. Data tersimpan di browser ini dan tidak dikirim ke server mana pun."
-      }),
-      el("div", { className: "stack-sm" }, DEMO_ACCOUNTS.map(accountButton))
-    ]
-  });
-  closeModal = modal.close;
-
-  let rejectSelection = () => {};
-
-  return new Promise((resolve, reject) => {
-    resolveSelection = resolve;
-    rejectSelection = reject;
-  });
 }
 
-export function signInWithGooglePopup() {
-  return renderAccountPicker();
+export async function signInWithGooglePopup() {
+  const user = await fbSignInWithGoogle();
+  setCurrentUser(user);
+  return user;
 }
 
 export async function signOutAccount() {
+  await fbSignOutAccount();
   setCurrentUser(null);
 }
 
 export function getCurrentUser() {
-  if (!currentAuthUser) currentAuthUser = loadSession();
+  if (!currentAuthUser) currentAuthUser = fbGetCurrentUser();
   return currentAuthUser;
+}
+
+// el digunakan oleh renderInAppBrowserGuard (dihimbau dari utils.js untuk hindari duplikasi import)
+// eslint-disable-next-line no-unused-vars
+function el(tag, attrs = {}, children = []) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined) continue;
+    if (k === "className") node.className = v;
+    else if (k === "textContent") node.textContent = String(v);
+    else if (k === "style" && typeof v === "object") Object.assign(node.style, v);
+    else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2).toLowerCase(), v);
+    else node.setAttribute(k, String(v));
+  }
+  for (const child of children) {
+    if (child === null || child === undefined || child === false) continue;
+    node.appendChild(child instanceof Node ? child : document.createTextNode(String(child)));
+  }
+  return node;
 }

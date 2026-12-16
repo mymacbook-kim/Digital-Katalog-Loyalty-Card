@@ -1,4 +1,4 @@
-const CACHE_VERSION = "nabila-loyalty-demo-v1";
+const CACHE_VERSION = "cosmetic-loyalty-card-v2";
 const STATIC_ASSETS = [
   "./",
   "./index.html",

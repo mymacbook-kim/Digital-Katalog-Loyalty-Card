@@ -1,29 +1,48 @@
-// Operasi data versi demo — seluruhnya berjalan di localStorage browser (tanpa Firebase).
-import { DEFAULT_STORE_SETTINGS, SUPER_ADMIN_EMAILS, isSuperAdminEmail } from "./config.js";
+// Operasi data Cosmetic Loyalty Card — Firestore (online, multi-perangkat).
+// Semua fungsi mempertahankan nama & tanda tangan lama agar UI tidak berubah.
+import { doc, runTransaction } from "firebase/firestore";
+import { DEFAULT_STORE_SETTINGS } from "./config.js";
 import { generateUniqueCustomerCode, normalizeCustomerCode } from "./utils.js";
-import { readStore, writeStore } from "./store.js";
 import { getCurrentUser } from "./auth.js";
+import { getCurrentUserClaims } from "./firebase.js";
+import {
+  getDbOrThrow,
+  readSettingsDoc,
+  writeSettingsDoc,
+  readStaffDoc,
+  listStaffDocs,
+  writeStaffDoc,
+  readCustomerDoc,
+  listCustomerDocs,
+  searchCustomerDocsByName,
+  writeCustomerDoc,
+  deleteCustomerDoc,
+  writeCustomerPrivateDoc,
+  deleteCustomerPrivateDoc,
+  readCodeDoc,
+  writeCodeDoc,
+  deleteCodeDoc,
+  readTransactionDoc,
+  listTransactionsByCustomer,
+  listAllTransactions,
+  listRewardDocs,
+  writeRewardDoc,
+  ensureDefaultStore
+} from "./store.js";
 
 function mapFriendlyError(err) {
   const msg = String(err?.message || err || "");
-  if (msg.includes("Batas waktu pembatalan kasir")) {
-    return msg;
-  }
-  if (msg.includes("sudah dapat stempel hari ini")) {
-    return "Pelanggan ini sudah dapat stempel hari ini.";
-  }
-  if (msg.includes("akun sendiri")) {
-    return "Tidak bisa memberi stempel ke akun sendiri.";
-  }
-  if (msg.includes("belum punya voucher")) {
-    return "Pelanggan belum punya voucher.";
-  }
-  if (msg.includes("PERMISSION_DENIED") || msg.includes("permission-denied") || msg.includes("insufficient permissions")) {
+  if (msg.includes("Batas waktu pembatalan kasir")) return msg;
+  if (msg.includes("sudah dapat stempel hari ini")) return "Pelanggan ini sudah dapat stempel hari ini.";
+  if (msg.includes("akun sendiri")) return "Tidak bisa memberi stempel ke akun sendiri.";
+  if (msg.includes("belum punya voucher")) return "Pelanggan belum punya voucher.";
+  if (msg.includes("PERMISSION_DENIED") || msg.includes("permission-denied") || msg.includes("insufficient permissions") || msg.includes("Missing or insufficient permissions")) {
     return "Aksi ditolak oleh aturan keamanan toko. Pastikan akun dan syarat transaksi sudah sesuai.";
   }
-  if (msg.includes("UNAVAILABLE") || msg.includes("network") || msg.includes("Koneksi lemah")) {
+  if (msg.includes("UNAVAILABLE") || msg.includes("network") || msg.includes("Koneksi lemah") || msg.includes("offline")) {
     return "Koneksi lemah — periksa sinyal, lalu coba lagi.";
   }
+  if (msg.includes("Firebase belum dikonfigurasi")) return msg;
   return msg || "Terjadi kendala saat menghubungi server. Silakan coba lagi.";
 }
 
@@ -57,6 +76,40 @@ function requireUser() {
   return user;
 }
 
+async function callerIdentity() {
+  const user = requireUser();
+  const claims = user.claims || (await getCurrentUserClaims());
+  return { user, claims };
+}
+
+// Peran dari klaim server + dokumen staff Firestore.
+export async function resolveRole() {
+  const { user, claims } = await callerIdentity();
+  const isClaimSuper = claims.superAdmin === true;
+  const claimRole = claims.role === "admin" || claims.role === "cashier" ? claims.role : null;
+
+  if (isClaimSuper) {
+    return { role: "admin", isSuperAdmin: true, active: true, name: user.displayName || "Super Admin" };
+  }
+
+  if (user.email) {
+    try {
+      const staff = await readStaffDoc(user.email);
+      if (staff && staff.active === true) {
+        const superAdmin = staff.isSuperAdmin === true;
+        const role = superAdmin ? "admin" : staff.role === "admin" ? "admin" : "cashier";
+        return { role, isSuperAdmin: superAdmin, active: true, name: staff.name || "" };
+      }
+    } catch (e) {}
+  }
+
+  if (claimRole) {
+    return { role: claimRole, isSuperAdmin: false, active: true, name: user.displayName || "" };
+  }
+
+  return { role: "customer", isSuperAdmin: false, active: false };
+}
+
 function profileFromCustomer(customer) {
   if (!customer) return null;
   return {
@@ -67,106 +120,31 @@ function profileFromCustomer(customer) {
   };
 }
 
-function roleForEmail(email) {
-  const cleanEmail = String(email || "").trim().toLowerCase();
-  const isSuper = isSuperAdminEmail(cleanEmail);
-  if (isSuper) {
-    return { role: "admin", isSuperAdmin: true, active: true, name: "Super Admin" };
-  }
-  const { staff } = readStore();
-  const doc = staff[cleanEmail];
-  if (doc && doc.active === true && (doc.role === "admin" || doc.role === "cashier")) {
-    return { role: doc.role, isSuperAdmin: false, active: true, name: doc.name || "" };
-  }
-  return { role: "customer", isSuperAdmin: false, active: false };
-}
-
 export async function fetchStoreSettings() {
   try {
-    const { settings } = readStore();
-    return { ...DEFAULT_STORE_SETTINGS, ...(settings || {}) };
+    const settings = await readSettingsDoc();
+    if (!settings) return { ...DEFAULT_STORE_SETTINGS };
+    return { ...DEFAULT_STORE_SETTINGS, ...settings };
   } catch (err) {
     return { ...DEFAULT_STORE_SETTINGS };
   }
 }
 
 export async function fetchCallerStaffRole(email) {
-  if (!email) return { role: "customer", isSuperAdmin: false, active: false };
   try {
-    return roleForEmail(email);
+    return await resolveRole();
   } catch (err) {
-    return roleForEmail(email);
+    return { role: "customer", isSuperAdmin: false, active: false };
   }
 }
 
 export async function bootstrapAdminStoreSetup() {
   try {
-    const user = requireUser();
-    const email = (user.email || "").trim().toLowerCase();
-    const store = readStore();
-    if (isSuperAdminEmail(email)) {
-      SUPER_ADMIN_EMAILS.forEach((superEmail, idx) => {
-        if (!store.staff[superEmail]) {
-          store.staff[superEmail] = {
-            email: superEmail,
-            name:
-              superEmail === email && user.displayName?.trim().length >= 2
-                ? user.displayName.trim()
-                : `Super Admin ${idx + 1}`,
-            role: "admin",
-            active: true,
-            addedAt: Date.now(),
-            addedBy: email
-          };
-        }
-      });
+    const role = await resolveRole();
+    if (!role.isSuperAdmin && role.role !== "admin") {
+      throw new Error("Hanya Super Admin yang dapat menyiapkan pengaturan toko.");
     }
-    if (!store.settings) store.settings = { ...DEFAULT_STORE_SETTINGS, updatedAt: Date.now() };
-    const rewardCount = Object.keys(store.rewards || {}).length;
-    if (rewardCount === 0) {
-      const defaults = [
-        {
-          id: "reward_lipcream",
-          title: "Lip Cream Exclusive Nabila",
-          description: "Gratis 1 Lip Cream Nabila pilihan warna favorit",
-          icon: "💄",
-          sortOrder: 1
-        },
-        {
-          id: "reward_serum",
-          title: "Brightening Facial Serum 20ml",
-          description: "Gratis 1 botol Serum Pencerah Wajah Nabila",
-          icon: "✨",
-          sortOrder: 2
-        },
-        {
-          id: "reward_voucher50k",
-          title: "Potongan Belanja Rp 50.000",
-          description: "Potongan langsung Rp 50.000 untuk transaksi berikutnya",
-          icon: "🎁",
-          sortOrder: 3
-        },
-        {
-          id: "reward_pouch",
-          title: "Luxury Velvet Cosmetic Pouch",
-          description: "Tas kosmetik beludru eksklusif edisi Nabila Gold",
-          icon: "👛",
-          sortOrder: 4
-        }
-      ];
-      store.rewards = store.rewards || {};
-      defaults.forEach((rw) => {
-        store.rewards[rw.id] = {
-          title: rw.title,
-          description: rw.description,
-          icon: rw.icon,
-          active: true,
-          sortOrder: rw.sortOrder,
-          updatedAt: Date.now()
-        };
-      });
-    }
-    writeStore(store);
+    await ensureDefaultStore();
     return await fetchStoreSettings();
   } catch (err) {
     throw new Error(mapFriendlyError(err));
@@ -176,8 +154,8 @@ export async function bootstrapAdminStoreSetup() {
 export async function fetchCustomerProfile(uid) {
   try {
     if (!uid) return null;
-    const { customers } = readStore();
-    return profileFromCustomer(customers[uid]);
+    const customer = await readCustomerDoc(uid);
+    return profileFromCustomer(customer);
   } catch (err) {
     throw new Error(mapFriendlyError(err));
   }
@@ -190,15 +168,15 @@ export async function registerNewCustomer(fullName) {
   }
   try {
     const user = requireUser();
-    const store = readStore();
-    if (store.customers[user.uid]) {
-      return profileFromCustomer(store.customers[user.uid]);
-    }
+    const existing = await readCustomerDoc(user.uid);
+    if (existing) return profileFromCustomer(existing);
+
     const settings = await fetchStoreSettings();
     let code = "";
     for (let i = 0; i < 5; i++) {
       const candidate = generateUniqueCustomerCode();
-      if (!store.codes[candidate]) {
+      const existingCode = await readCodeDoc(candidate);
+      if (!existingCode) {
         code = candidate;
         break;
       }
@@ -206,10 +184,11 @@ export async function registerNewCustomer(fullName) {
     if (!code) throw new Error("Gagal membuat kode unik pelanggan.");
 
     const now = Date.now();
-    store.customers[user.uid] = {
+    await writeCustomerDoc(user.uid, {
       uid: user.uid,
       name: cleanName,
       nameLower: cleanName.toLowerCase(),
+      email: (user.email || "").toLowerCase(),
       uniqueCode: code,
       stamps: 0,
       cardTarget: Number(settings.stampTarget) || 10,
@@ -219,16 +198,15 @@ export async function registerNewCustomer(fullName) {
       totalStamps: 0,
       cardTheme: "crimson",
       createdAt: now
-    };
-    store.customerPrivate[user.uid] = {
+    }, false);
+    await writeCustomerPrivateDoc(user.uid, {
       uid: user.uid,
       email: (user.email || "").toLowerCase(),
       consentAt: now,
       consentVersion: "v3.1"
-    };
-    store.codes[code] = { uid: user.uid, createdAt: now };
-    writeStore(store);
-    return profileFromCustomer(store.customers[user.uid]);
+    }, false);
+    await writeCodeDoc(code, { uid: user.uid, createdAt: now });
+    return profileFromCustomer(await readCustomerDoc(user.uid));
   } catch (err) {
     throw new Error(mapFriendlyError(err));
   }
@@ -237,10 +215,9 @@ export async function registerNewCustomer(fullName) {
 export async function saveCustomerCardTheme(theme) {
   try {
     const user = requireUser();
-    const store = readStore();
-    if (store.customers[user.uid]) {
-      store.customers[user.uid].cardTheme = theme;
-      writeStore(store);
+    const existing = await readCustomerDoc(user.uid);
+    if (existing) {
+      await writeCustomerDoc(user.uid, { cardTheme: theme });
     }
   } catch (err) {
     throw new Error(mapFriendlyError(err));
@@ -253,13 +230,12 @@ export async function lookupCustomerByCode(rawCode) {
     throw new Error("Kode tidak ditemukan. Cek lagi atau minta pelanggan memperbesar QR-nya.");
   }
   try {
-    const store = readStore();
-    const codeDoc = store.codes[code];
-    const profile = codeDoc ? profileFromCustomer(store.customers[codeDoc.uid]) : null;
-    if (!profile) {
+    const codeDoc = await readCodeDoc(code);
+    const customer = codeDoc ? await readCustomerDoc(codeDoc.uid) : null;
+    if (!customer) {
       throw new Error("Kode tidak ditemukan. Cek lagi atau minta pelanggan memperbesar QR-nya.");
     }
-    return profile;
+    return profileFromCustomer(customer);
   } catch (err) {
     throw new Error(mapFriendlyError(err));
   }
@@ -269,11 +245,8 @@ export async function searchCustomersByPrefix(prefix) {
   try {
     const cleanPrefix = String(prefix || "").trim().toLowerCase();
     if (!cleanPrefix) return [];
-    const { customers } = readStore();
-    return Object.values(customers)
-      .filter((c) => String(c.nameLower || "").startsWith(cleanPrefix))
-      .slice(0, 20)
-      .map(profileFromCustomer);
+    const rows = await searchCustomerDocsByName(cleanPrefix, 20);
+    return rows.map(profileFromCustomer);
   } catch (err) {
     throw new Error(mapFriendlyError(err));
   }
@@ -281,9 +254,8 @@ export async function searchCustomersByPrefix(prefix) {
 
 export async function giveStampToCustomer(customerUid) {
   try {
-    const user = requireUser();
-    const staffEmail = (user.email || "").trim().toLowerCase();
-    const callerRole = roleForEmail(staffEmail);
+    const { user } = await callerIdentity();
+    const callerRole = await resolveRole();
     if (!callerRole.active) {
       throw new Error("Akun ini tidak punya akses kasir. Masuk dengan akun staf toko.");
     }
@@ -291,70 +263,76 @@ export async function giveStampToCustomer(customerUid) {
       throw new Error("Tidak bisa memberi stempel ke akun sendiri.");
     }
 
-    const store = readStore();
-    const customer = store.customers[customerUid];
-    if (!customer) throw new Error("Data pelanggan tidak ditemukan.");
-    const settings = { ...DEFAULT_STORE_SETTINGS, ...(store.settings || {}) };
+    const db = getDbOrThrow();
+    const settings = await fetchStoreSettings();
+    const result = await runTransaction(db, async (tx) => {
+      const customerRef = doc(db, "customers", customerUid);
+      const customerSnap = await tx.get(customerRef);
+      if (!customerSnap.exists()) throw new Error("Data pelanggan tidak ditemukan.");
+      const customer = customerSnap.data();
 
-    const lastStampMs = toEpochMillis(customer.lastStampAt);
-    if (lastStampMs > 0) {
-      const nowMs = Date.now();
-      if (settings.oneStampPerDay !== false) {
-        if (getWibDateKey(lastStampMs) === getWibDateKey(nowMs)) {
-          throw new Error("Pelanggan ini sudah dapat stempel hari ini.");
-        }
-      } else {
-        const elapsedSec = Math.floor((nowMs - lastStampMs) / 1000);
-        const cooldown = Number(settings.cooldownSeconds || 60);
-        if (elapsedSec < cooldown) {
-          throw new Error(`Mohon tunggu ${cooldown - elapsedSec} detik sebelum memberi stempel lagi.`);
+      const lastStampMs = toEpochMillis(customer.lastStampAt);
+      if (lastStampMs > 0) {
+        const nowMs = Date.now();
+        if (settings.oneStampPerDay !== false) {
+          if (getWibDateKey(lastStampMs) === getWibDateKey(nowMs)) {
+            throw new Error("Pelanggan ini sudah dapat stempel hari ini.");
+          }
+        } else {
+          const elapsedSec = Math.floor((nowMs - lastStampMs) / 1000);
+          const cooldown = Number(settings.cooldownSeconds || 60);
+          if (elapsedSec < cooldown) {
+            throw new Error(`Mohon tunggu ${cooldown - elapsedSec} detik sebelum memberi stempel lagi.`);
+          }
         }
       }
-    }
 
-    const currentStamps = Number(customer.stamps || 0);
-    const currentTarget = Number(customer.cardTarget || settings.stampTarget || 10);
-    const isFullCard = currentStamps === currentTarget - 1;
-    const newStamps = isFullCard ? 0 : currentStamps + 1;
-    const completedDelta = isFullCard ? 1 : 0;
-    const vouchersDelta = isFullCard ? 1 : 0;
-    const newCardTarget = isFullCard ? Number(settings.stampTarget || 10) : currentTarget;
-    const txId = `tx_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    const now = Date.now();
+      const currentStamps = Number(customer.stamps || 0);
+      const currentTarget = Number(customer.cardTarget || settings.stampTarget || 10);
+      const isFullCard = currentStamps === currentTarget - 1;
+      const newStamps = isFullCard ? 0 : currentStamps + 1;
+      const completedDelta = isFullCard ? 1 : 0;
+      const vouchersDelta = isFullCard ? 1 : 0;
+      const newCardTarget = isFullCard ? Number(settings.stampTarget || 10) : currentTarget;
+      const txId = `tx_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const now = Date.now();
 
-    customer.stamps = newStamps;
-    customer.cardTarget = newCardTarget;
-    customer.completedCards = Number(customer.completedCards || 0) + completedDelta;
-    customer.availableVouchers = Number(customer.availableVouchers || 0) + vouchersDelta;
-    customer.totalStamps = Number(customer.totalStamps || 0) + 1;
-    customer.lastStampAt = now;
-    customer.lastTxId = txId;
+      tx.update(customerRef, {
+        stamps: newStamps,
+        cardTarget: newCardTarget,
+        completedCards: Number(customer.completedCards || 0) + completedDelta,
+        availableVouchers: Number(customer.availableVouchers || 0) + vouchersDelta,
+        totalStamps: Number(customer.totalStamps || 0) + 1,
+        lastStampAt: now,
+        lastTxId: txId
+      });
 
-    store.transactions[txId] = {
-      id: txId,
-      customerUid,
-      customerCode: customer.uniqueCode,
-      staffEmail,
-      type: "stamp",
-      minSpendSnapshot: Number(settings.minSpend || 85000),
-      stampsDelta: 1,
-      vouchersDelta,
-      completedCardsDelta: completedDelta,
-      stampsBefore: currentStamps,
-      cardTargetBefore: currentTarget,
-      ...(lastStampMs > 0 ? { lastStampAtBefore: lastStampMs } : {}),
-      createdAt: now
-    };
-    writeStore(store);
+      tx.set(doc(db, "transactions", txId), {
+        id: txId,
+        customerUid,
+        customerCode: customer.uniqueCode,
+        staffEmail: (user.email || "").trim().toLowerCase(),
+        type: "stamp",
+        minSpendSnapshot: Number(settings.minSpend || 85000),
+        stampsDelta: 1,
+        vouchersDelta,
+        completedCardsDelta: completedDelta,
+        stampsBefore: currentStamps,
+        cardTargetBefore: currentTarget,
+        ...(lastStampMs > 0 ? { lastStampAtBefore: lastStampMs } : {}),
+        createdAt: now
+      });
 
-    return {
-      txId,
-      isFullCard,
-      newStamps,
-      cardTarget: newCardTarget,
-      availableVouchers: Number(customer.availableVouchers || 0),
-      completedCards: Number(customer.completedCards || 0)
-    };
+      return {
+        txId,
+        isFullCard,
+        newStamps,
+        cardTarget: newCardTarget,
+        availableVouchers: Number(customer.availableVouchers || 0) + vouchersDelta,
+        completedCards: Number(customer.completedCards || 0) + completedDelta
+      };
+    });
+    return result;
   } catch (err) {
     throw new Error(mapFriendlyError(err));
   }
@@ -362,84 +340,88 @@ export async function giveStampToCustomer(customerUid) {
 
 export async function undoCustomerLastStamp(customerUid) {
   try {
-    const user = requireUser();
-    const staffEmail = (user.email || "").trim().toLowerCase();
+    const { user } = await callerIdentity();
     if (customerUid === user.uid) {
       throw new Error("Tidak bisa membatalkan transaksi akun sendiri.");
     }
-
-    const store = readStore();
-    const customer = store.customers[customerUid];
-    if (!customer) throw new Error("Pelanggan tidak ditemukan.");
-    const settings = { ...DEFAULT_STORE_SETTINGS, ...(store.settings || {}) };
-    const callerStaff = roleForEmail(staffEmail);
-    if (!callerStaff.active) {
+    const callerRole = await resolveRole();
+    if (!callerRole.active) {
       throw new Error("Akun ini tidak punya akses kasir. Masuk dengan akun staf toko.");
     }
 
-    const refTxId = customer.lastTxId;
-    if (!refTxId) throw new Error("Tidak ada transaksi terakhir yang bisa dibatalkan.");
-    if (String(refTxId).startsWith("void_")) {
-      throw new Error("Transaksi terakhir sudah dibatalkan sebelumnya.");
-    }
+    const settings = await fetchStoreSettings();
+    const db = getDbOrThrow();
+    return await runTransaction(db, async (tx) => {
+      const customerRef = doc(db, "customers", customerUid);
+      const customerSnap = await tx.get(customerRef);
+      if (!customerSnap.exists()) throw new Error("Pelanggan tidak ditemukan.");
+      const customer = customerSnap.data();
 
-    const refData = store.transactions[refTxId];
-    if (!refData || refData.type !== "stamp") {
-      throw new Error("Hanya transaksi stempel terakhir yang bisa dibatalkan.");
-    }
+      const refTxId = customer.lastTxId;
+      if (!refTxId) throw new Error("Tidak ada transaksi terakhir yang bisa dibatalkan.");
+      if (String(refTxId).startsWith("void_")) {
+        throw new Error("Transaksi terakhir sudah dibatalkan sebelumnya.");
+      }
 
-    const undoWindowMinutes = Number(settings.undoWindowMinutes || 10);
-    if (callerStaff.role !== "admin" && !callerStaff.isSuperAdmin) {
-      const txCreatedMs = toEpochMillis(refData.createdAt);
-      if (txCreatedMs > 0) {
-        const elapsedSeconds = (Date.now() - txCreatedMs) / 1000;
-        if (elapsedSeconds > undoWindowMinutes * 60) {
-          throw new Error(
-            `Batas waktu pembatalan kasir (${undoWindowMinutes} menit) sudah habis. Silakan hubungi Admin toko.`
-          );
+      const refData = await readTransactionDoc(refTxId);
+      if (!refData || refData.type !== "stamp") {
+        throw new Error("Hanya transaksi stempel terakhir yang bisa dibatalkan.");
+      }
+
+      const undoWindowMinutes = Number(settings.undoWindowMinutes || 10);
+      if (callerRole.role !== "admin" && !callerRole.isSuperAdmin) {
+        const txCreatedMs = toEpochMillis(refData.createdAt);
+        if (txCreatedMs > 0) {
+          const elapsedSeconds = (Date.now() - txCreatedMs) / 1000;
+          if (elapsedSeconds > undoWindowMinutes * 60) {
+            throw new Error(
+              `Batas waktu pembatalan kasir (${undoWindowMinutes} menit) sudah habis. Silakan hubungi Admin toko.`
+            );
+          }
         }
       }
-    }
 
-    const stampsBefore = Number(refData.stampsBefore || 0);
-    const cardTargetBefore = Number(refData.cardTargetBefore || customer.cardTarget || 10);
-    const vouchersDelta = Number(refData.vouchersDelta || 0);
-    const completedDelta = Number(refData.completedCardsDelta || 0);
-    const lastStampAtBefore = refData.lastStampAtBefore || null;
+      const stampsBefore = Number(refData.stampsBefore || 0);
+      const cardTargetBefore = Number(refData.cardTargetBefore || customer.cardTarget || 10);
+      const vouchersDelta = Number(refData.vouchersDelta || 0);
+      const completedDelta = Number(refData.completedCardsDelta || 0);
+      const lastStampAtBefore = refData.lastStampAtBefore || null;
 
-    if (Number(customer.availableVouchers || 0) < vouchersDelta) {
-      throw new Error("Voucher dari kartu penuh sudah ditukar sehingga stempel tidak bisa dibatalkan.");
-    }
+      if (Number(customer.availableVouchers || 0) < vouchersDelta) {
+        throw new Error("Voucher dari kartu penuh sudah ditukar sehingga stempel tidak bisa dibatalkan.");
+      }
 
-    const voidTxId = `void_${refTxId}`;
-    const now = Date.now();
-    customer.stamps = stampsBefore;
-    customer.cardTarget = cardTargetBefore;
-    customer.completedCards = Number(customer.completedCards || 0) - completedDelta;
-    customer.availableVouchers = Number(customer.availableVouchers || 0) - vouchersDelta;
-    customer.totalStamps = Math.max(0, Number(customer.totalStamps || 1) - 1);
-    customer.lastStampAt = lastStampAtBefore;
-    customer.lastTxId = voidTxId;
+      const voidTxId = `void_${refTxId}`;
+      const now = Date.now();
+      tx.update(customerRef, {
+        stamps: stampsBefore,
+        cardTarget: cardTargetBefore,
+        completedCards: Number(customer.completedCards || 0) - completedDelta,
+        availableVouchers: Number(customer.availableVouchers || 0) - vouchersDelta,
+        totalStamps: Math.max(0, Number(customer.totalStamps || 1) - 1),
+        lastStampAt: lastStampAtBefore,
+        lastTxId: voidTxId
+      });
 
-    store.transactions[voidTxId] = {
-      id: voidTxId,
-      customerUid,
-      customerCode: customer.uniqueCode,
-      staffEmail,
-      type: "void",
-      stampsDelta: -1,
-      vouchersDelta: -vouchersDelta,
-      completedCardsDelta: -completedDelta,
-      refTxId,
-      createdAt: now
-    };
-    writeStore(store);
+      tx.set(doc(db, "transactions", voidTxId), {
+        id: voidTxId,
+        customerUid,
+        customerCode: customer.uniqueCode,
+        staffEmail: (user.email || "").trim().toLowerCase(),
+        type: "void",
+        stampsDelta: -1,
+        vouchersDelta: -vouchersDelta,
+        completedCardsDelta: -completedDelta,
+        refTxId,
+        createdAt: now
+      });
 
-    return {
-      voidTxId,
-      stamps: stampsBefore,
-      availableVouchers: Number(customer.availableVouchers || 0)
-    };
+      return {
+        voidTxId,
+        stamps: stampsBefore,
+        availableVouchers: Number(customer.availableVouchers || 0) - vouchersDelta
+      };
+    });
   } catch (err) {
     throw new Error(mapFriendlyError(err));
   }
@@ -447,49 +429,52 @@ export async function undoCustomerLastStamp(customerUid) {
 
 export async function redeemCustomerVoucher(customerUid, rewardId, rewardTitle) {
   try {
-    const user = requireUser();
-    const staffEmail = (user.email || "").trim().toLowerCase();
+    const { user } = await callerIdentity();
     if (customerUid === user.uid) {
       throw new Error("Tidak bisa menukar hadiah untuk akun sendiri.");
     }
-    const callerRole = roleForEmail(staffEmail);
+    const callerRole = await resolveRole();
     if (!callerRole.active) {
       throw new Error("Akun ini tidak punya akses kasir. Masuk dengan akun staf toko.");
     }
 
-    const store = readStore();
-    const customer = store.customers[customerUid];
-    if (!customer) throw new Error("Pelanggan tidak ditemukan.");
-    if (Number(customer.availableVouchers || 0) < 1) {
-      throw new Error("Pelanggan belum punya voucher.");
-    }
+    const db = getDbOrThrow();
+    return await runTransaction(db, async (tx) => {
+      const customerRef = doc(db, "customers", customerUid);
+      const customerSnap = await tx.get(customerRef);
+      if (!customerSnap.exists()) throw new Error("Pelanggan tidak ditemukan.");
+      const customer = customerSnap.data();
+      if (Number(customer.availableVouchers || 0) < 1) {
+        throw new Error("Pelanggan belum punya voucher.");
+      }
 
-    const txId = `tx_redeem_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    const now = Date.now();
-    customer.availableVouchers = Number(customer.availableVouchers || 0) - 1;
-    customer.redeemedCount = Number(customer.redeemedCount || 0) + 1;
-    customer.lastTxId = txId;
+      const txId = `tx_redeem_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const now = Date.now();
+      tx.update(customerRef, {
+        availableVouchers: Number(customer.availableVouchers || 0) - 1,
+        redeemedCount: Number(customer.redeemedCount || 0) + 1,
+        lastTxId: txId
+      });
+      tx.set(doc(db, "transactions", txId), {
+        id: txId,
+        customerUid,
+        customerCode: customer.uniqueCode,
+        staffEmail: (user.email || "").trim().toLowerCase(),
+        type: "redeem_voucher",
+        stampsDelta: 0,
+        vouchersDelta: -1,
+        completedCardsDelta: 0,
+        rewardId: String(rewardId || ""),
+        rewardTitle: String(rewardTitle || "").slice(0, 60),
+        createdAt: now
+      });
 
-    store.transactions[txId] = {
-      id: txId,
-      customerUid,
-      customerCode: customer.uniqueCode,
-      staffEmail,
-      type: "redeem_voucher",
-      stampsDelta: 0,
-      vouchersDelta: -1,
-      completedCardsDelta: 0,
-      rewardId: String(rewardId || ""),
-      rewardTitle: String(rewardTitle || "").slice(0, 60),
-      createdAt: now
-    };
-    writeStore(store);
-
-    return {
-      txId,
-      availableVouchers: Number(customer.availableVouchers || 0),
-      redeemedCount: Number(customer.redeemedCount || 0)
-    };
+      return {
+        txId,
+        availableVouchers: Number(customer.availableVouchers || 0) - 1,
+        redeemedCount: Number(customer.redeemedCount || 0) + 1
+      };
+    });
   } catch (err) {
     throw new Error(mapFriendlyError(err));
   }
@@ -498,12 +483,8 @@ export async function redeemCustomerVoucher(customerUid, rewardId, rewardTitle) 
 export async function fetchCustomerTransactions(customerUid) {
   try {
     if (!customerUid) return [];
-    const { transactions } = readStore();
-    return Object.values(transactions)
-      .filter((tx) => tx.customerUid === customerUid)
-      .sort((a, b) => toEpochMillis(b.createdAt) - toEpochMillis(a.createdAt))
-      .slice(0, 50)
-      .map((tx) => ({ ...tx, createdAtMillis: toEpochMillis(tx.createdAt) }));
+    const rows = await listTransactionsByCustomer(customerUid, 50);
+    return rows.map((tx) => ({ ...tx, createdAtMillis: toEpochMillis(tx.createdAt) }));
   } catch (err) {
     return [];
   }
@@ -511,10 +492,9 @@ export async function fetchCustomerTransactions(customerUid) {
 
 export async function fetchActiveRewards() {
   try {
-    const { rewards } = readStore();
-    return Object.entries(rewards || {})
-      .filter(([, rw]) => rw.active === true)
-      .map(([id, rw]) => ({ id, ...rw }))
+    const rows = await listRewardDocs();
+    return rows
+      .filter((rw) => rw.active === true)
       .sort((a, b) => Number(a.sortOrder || 99) - Number(b.sortOrder || 99));
   } catch (err) {
     return [];
@@ -523,10 +503,8 @@ export async function fetchActiveRewards() {
 
 export async function fetchAllRewardsAdmin() {
   try {
-    const { rewards } = readStore();
-    return Object.entries(rewards || {})
-      .map(([id, rw]) => ({ id, ...rw }))
-      .sort((a, b) => Number(a.sortOrder || 99) - Number(b.sortOrder || 99));
+    const rows = await listRewardDocs();
+    return rows.sort((a, b) => Number(a.sortOrder || 99) - Number(b.sortOrder || 99));
   } catch (err) {
     return [];
   }
@@ -534,18 +512,15 @@ export async function fetchAllRewardsAdmin() {
 
 export async function saveRewardItem(reward) {
   try {
-    const store = readStore();
     const id = String(reward?.rewardId || reward?.id || "").trim() || `reward_${Date.now()}`;
-    store.rewards = store.rewards || {};
-    store.rewards[id] = {
+    await writeRewardDoc(id, {
       title: String(reward.title || "").trim().slice(0, 60),
       description: String(reward.description || "").trim().slice(0, 200),
       icon: String(reward.icon || "🎁").trim() || "🎁",
       active: Boolean(reward.active),
       sortOrder: Number(reward.sortOrder || 10),
       updatedAt: Date.now()
-    };
-    writeStore(store);
+    });
   } catch (err) {
     throw new Error(mapFriendlyError(err));
   }
@@ -553,13 +528,12 @@ export async function saveRewardItem(reward) {
 
 export async function updateStoreSettingsAdmin(settingsPayload) {
   try {
-    const user = requireUser();
-    if (!isSuperAdminEmail(user.email)) {
+    const callerRole = await resolveRole();
+    if (!callerRole.isSuperAdmin) {
       throw new Error("Hanya Super Admin utama yang dapat mengubah pengaturan dan minimal belanja toko.");
     }
-    const store = readStore();
-    store.settings = { ...(store.settings || {}), ...settingsPayload, updatedAt: Date.now() };
-    writeStore(store);
+    const current = (await readSettingsDoc()) || {};
+    await writeSettingsDoc({ ...current, ...settingsPayload, updatedAt: Date.now() });
   } catch (err) {
     throw new Error(mapFriendlyError(err));
   }
@@ -567,41 +541,24 @@ export async function updateStoreSettingsAdmin(settingsPayload) {
 
 export async function fetchAllStaffAdmin() {
   try {
-    const { staff } = readStore();
-    const byEmail = new Map();
-    Object.values(staff || {}).forEach((d) => {
-      const em = String(d.email || "").trim().toLowerCase();
-      const isSuper = isSuperAdminEmail(em);
-      byEmail.set(em, {
-        ...d,
-        id: em,
-        email: em,
-        role: isSuper ? "admin" : d.role || "cashier",
-        active: isSuper ? true : Boolean(d.active),
-        isSuperAdmin: isSuper
+    const rows = await listStaffDocs();
+    return rows
+      .map((d) => {
+        const em = String(d.email || d.id || "").trim().toLowerCase();
+        return {
+          ...d,
+          id: em,
+          email: em,
+          role: d.isSuperAdmin ? "admin" : d.role || "cashier",
+          active: Boolean(d.active),
+          isSuperAdmin: Boolean(d.isSuperAdmin)
+        };
+      })
+      .sort((a, b) => {
+        if (Boolean(b.isSuperAdmin) !== Boolean(a.isSuperAdmin)) return b.isSuperAdmin ? 1 : -1;
+        if ((b.role === "admin") !== (a.role === "admin")) return b.role === "admin" ? 1 : -1;
+        return String(a.email).localeCompare(String(b.email));
       });
-    });
-    SUPER_ADMIN_EMAILS.forEach((superEmail, idx) => {
-      if (!byEmail.has(superEmail)) {
-        byEmail.set(superEmail, {
-          id: superEmail,
-          email: superEmail,
-          name: `Super Admin ${idx + 1}`,
-          role: "admin",
-          active: true,
-          isSuperAdmin: true
-        });
-      }
-    });
-    return Array.from(byEmail.values()).sort((a, b) => {
-      if (Boolean(b.isSuperAdmin) !== Boolean(a.isSuperAdmin)) {
-        return b.isSuperAdmin ? 1 : -1;
-      }
-      if ((b.role === "admin") !== (a.role === "admin")) {
-        return b.role === "admin" ? 1 : -1;
-      }
-      return String(a.email).localeCompare(String(b.email));
-    });
   } catch (err) {
     return [];
   }
@@ -609,9 +566,9 @@ export async function fetchAllStaffAdmin() {
 
 export async function saveStaffMemberAdmin(staffPayload) {
   try {
-    const user = requireUser();
-    const caller = (user.email || "").trim().toLowerCase();
-    const callerIsSuperAdmin = isSuperAdminEmail(caller);
+    const callerRole = await resolveRole();
+    if (!callerRole.active) throw new Error("Akun ini tidak punya akses admin.");
+
     const cleanEmail = String(staffPayload?.email || "").trim().toLowerCase();
     const targetRole = staffPayload?.role === "admin" ? "admin" : "cashier";
     const active = Boolean(staffPayload?.active);
@@ -620,41 +577,39 @@ export async function saveStaffMemberAdmin(staffPayload) {
     if (!cleanEmail.includes("@") || cleanEmail.length < 5 || cleanEmail.length > 120) {
       throw new Error("Format email staf tidak valid.");
     }
-    if (isSuperAdminEmail(cleanEmail) && (!active || targetRole !== "admin")) {
+    const existingData = await readStaffDoc(cleanEmail);
+    if (existingData?.isSuperAdmin && (!active || targetRole !== "admin")) {
       throw new Error("Akun Super Admin utama tidak dapat dinonaktifkan atau diturunkan perannya.");
     }
-    if (cleanEmail === caller && (!active || targetRole !== "admin")) {
+    if (cleanEmail === (getCurrentUser()?.email || "").trim().toLowerCase() && (!active || targetRole !== "admin")) {
       throw new Error("Admin tidak bisa menonaktifkan atau menurunkan peran dirinya sendiri.");
     }
-    if (targetRole === "admin" && !callerIsSuperAdmin) {
+    if (targetRole === "admin" && !callerRole.isSuperAdmin) {
       throw new Error("Hanya Super Admin yang dapat menambahkan atau menetapkan Admin baru. Admin biasa dapat menambahkan Kasir.");
     }
 
-    const store = readStore();
-    store.staff = store.staff || {};
-    const existingData = store.staff[cleanEmail];
     if (existingData) {
-      if (!callerIsSuperAdmin && existingData.role === "admin") {
+      if (!callerRole.isSuperAdmin && existingData.role === "admin") {
         throw new Error("Hanya Super Admin yang dapat mengubah status sesama Admin.");
       }
-      store.staff[cleanEmail] = {
+      await writeStaffDoc(cleanEmail, {
         ...existingData,
         name: cleanName || existingData.name || cleanEmail.split("@")[0],
         role: targetRole,
         active,
         updatedAt: Date.now()
-      };
+      });
     } else {
-      store.staff[cleanEmail] = {
+      await writeStaffDoc(cleanEmail, {
         email: cleanEmail,
         name: cleanName || cleanEmail.split("@")[0],
         role: targetRole,
         active,
+        isSuperAdmin: false,
         addedAt: Date.now(),
-        addedBy: caller
-      };
+        addedBy: (getCurrentUser()?.email || "").toLowerCase()
+      });
     }
-    writeStore(store);
   } catch (err) {
     throw new Error(mapFriendlyError(err));
   }
@@ -662,16 +617,14 @@ export async function saveStaffMemberAdmin(staffPayload) {
 
 export async function deleteCustomerAdmin(customerUid, uniqueCode) {
   try {
-    const user = requireUser();
-    const callerEmail = (user.email || "").trim().toLowerCase();
-    if (user.uid !== customerUid && !isSuperAdminEmail(callerEmail)) {
+    const callerRole = await resolveRole();
+    const user = getCurrentUser();
+    if (user?.uid !== customerUid && !callerRole.isSuperAdmin) {
       throw new Error("Hanya Super Admin utama yang dapat menghapus data pelanggan.");
     }
-    const store = readStore();
-    delete store.customers[customerUid];
-    delete store.customerPrivate[customerUid];
-    if (uniqueCode) delete store.codes[String(uniqueCode).trim()];
-    writeStore(store);
+    await deleteCustomerDoc(customerUid);
+    await deleteCustomerPrivateDoc(customerUid);
+    if (uniqueCode) await deleteCodeDoc(uniqueCode);
   } catch (err) {
     throw new Error(mapFriendlyError(err));
   }
@@ -679,28 +632,20 @@ export async function deleteCustomerAdmin(customerUid, uniqueCode) {
 
 export async function fetchAdminDashboardBundle() {
   try {
-    const store = readStore();
-    const emailMap = store.customerPrivate || {};
-    const customers = Object.values(store.customers || {})
-      .slice(0, 500)
-      .map((d) => ({
-        ...d,
-        uid: d.uid,
-        email: emailMap[d.uid]?.email || "",
-        createdAtMillis: toEpochMillis(d.createdAt),
-        lastStampAtMillis: toEpochMillis(d.lastStampAt)
-      }));
+    const customers = (await listCustomerDocs(500)).map((d) => ({
+      ...d,
+      uid: d.uid || d.id,
+      email: d.email || "",
+      createdAtMillis: toEpochMillis(d.createdAt),
+      lastStampAtMillis: toEpochMillis(d.lastStampAt)
+    }));
 
-    const transactions = Object.values(store.transactions || {})
-      .sort((a, b) => toEpochMillis(b.createdAt) - toEpochMillis(a.createdAt))
-      .slice(0, 400)
-      .map((d) => ({ ...d, createdAtMillis: toEpochMillis(d.createdAt) }));
+    const transactions = (await listAllTransactions(400)).map((d) => ({
+      ...d,
+      createdAtMillis: toEpochMillis(d.createdAt)
+    }));
 
-    return {
-      customers,
-      transactions,
-      fetchedAtMillis: Date.now()
-    };
+    return { customers, transactions, fetchedAtMillis: Date.now() };
   } catch (err) {
     throw new Error(mapFriendlyError(err));
   }

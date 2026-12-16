@@ -12,7 +12,7 @@ import {
   undoCustomerLastStamp,
   deleteCustomerAdmin
 } from "../db.js";
-import { isSuperAdminEmail } from "../config.js";
+import { isSuperAdminUser } from "../config.js";
 import { createIcon } from "../icons.js";
 import { renderAdminManageView } from "./admin-manage.js";
 import { renderAdminStaffAndPosterView } from "./admin-staff.js";
@@ -137,7 +137,7 @@ function computeAppendixBMetrics(customers = [], transactions = []) {
 }
 
 export function renderAdminDashboard({ currentUser, settings, onSettingsUpdated }) {
-  const callerIsSuperAdmin = isSuperAdminEmail(currentUser?.email);
+  const callerIsSuperAdmin = isSuperAdminUser(currentUser);
   let activeMenu = "ringkasan"; // "ringkasan" | "pelanggan" | "aktivitas" | "pengaturan" | "tim_poster"
   let bundle = { customers: [], transactions: [], fetchedAtMillis: 0 };
   let isLoading = true;
@@ -291,7 +291,7 @@ export function renderAdminDashboard({ currentUser, settings, onSettingsUpdated 
       )
     ]);
 
-    mainContentEl.appendChild(renderHeaderRefreshBar("Ringkasan toko", "Dasbor analitik Nabila Cosmetic"));
+    mainContentEl.appendChild(renderHeaderRefreshBar("Ringkasan toko", "Dasbor analitik Cosmetic Loyalty Card"));
     mainContentEl.appendChild(primaryKpiGrid);
     mainContentEl.appendChild(secondaryGrid);
     mainContentEl.appendChild(el("div", { className: "grid-2" }, [chartCard, freqCard]));

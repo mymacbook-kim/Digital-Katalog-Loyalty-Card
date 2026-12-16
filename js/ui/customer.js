@@ -28,8 +28,8 @@ import {
 } from "./kit.js";
 
 const CARD_THEMES = [
-  { id: "crimson", name: "Merah Marun Klasik", desc: "Warna resmi Nabila Cosmetic dengan aksen emas" },
-  { id: "coral", name: "Koral Nabila", desc: "Nuansa hangat koral dengan kontras tinggi yang mudah dibaca" },
+  { id: "crimson", name: "Merah Marun Klasik", desc: "Warna resmi Cosmetic Loyalty Card dengan aksen emas" },
+  { id: "coral", name: "Koral Cosmetic", desc: "Nuansa hangat koral dengan kontras tinggi yang mudah dibaca" },
   { id: "obsidian", name: "Hitam Obsidian VIP", desc: "Tampilan elegan gelap metalik berlapis emas" }
 ];
 
@@ -159,7 +159,7 @@ export function renderCustomerView({
     );
   }
 
-  // ---------- Tab: Hadiah (voucher, katalog, koleksi) ----------
+  // ---------- Tab: Hadiah (voucher, daftar hadiah, koleksi) ----------
   function renderHadiahTab() {
     const voucherCount = Number(activeCustomer.availableVouchers || 0);
 
@@ -176,7 +176,7 @@ export function renderCustomerView({
             el("div", {
               className: "muted",
               style: { fontSize: "var(--fs-sm)" },
-              textContent: voucherCount > 0 ? "Tukar dengan hadiah pilihan di katalog." : "Selesaikan 1 kartu penuh untuk mendapatkannya."
+              textContent: voucherCount > 0 ? "Tukar dengan hadiah pilihan di daftar hadiah." : "Selesaikan 1 kartu penuh untuk mendapatkannya."
             })
           ])
         ]),
@@ -196,12 +196,12 @@ export function renderCustomerView({
       ])
     );
 
-    panelEl.appendChild(sectionHead("Katalog hadiah toko", "Hadiah yang bisa ditukar dengan 1 voucher."));
+    panelEl.appendChild(sectionHead("Hadiah toko", "Hadiah yang bisa ditukar dengan 1 voucher."));
 
     if (isLoadingData) {
       panelEl.appendChild(skeletonList(2, 68));
     } else if (!rewardsList.length) {
-      panelEl.appendChild(emptyState({ icon: "gift", title: "Katalog sedang diperbarui", text: "Toko sedang menyiapkan hadiah terbaru. Cek lagi nanti ya." }));
+      panelEl.appendChild(emptyState({ icon: "gift", title: "Hadiah sedang diperbarui", text: "Toko sedang menyiapkan hadiah terbaru. Cek lagi nanti ya." }));
     } else {
       const listWrap = el("div", { className: "list" });
       rewardsList.forEach((rw) => {
@@ -209,7 +209,7 @@ export function renderCustomerView({
           el("div", { className: "item" }, [
             el("div", { className: "reward-icon-box" }, [createRewardIcon(rw.icon)]),
             el("div", { className: "item-main" }, [
-              el("div", { className: "item-title", textContent: rw.title || "Hadiah Nabila" }),
+              el("div", { className: "item-title", textContent: rw.title || "Hadiah Cosmetic" }),
               el("div", { className: "item-sub", textContent: rw.description || "Tukar dengan 1 Voucher Hadiah Kartu Penuh" })
             ]),
             el("div", { className: "item-end" }, [badge("1 voucher")])
@@ -324,7 +324,7 @@ export function renderCustomerView({
       el("div", { className: "card row" }, [
         el("div", { className: "avatar avatar-lg", textContent: initials(activeCustomer.name) }),
         el("div", { className: "grow" }, [
-          el("div", { className: "h3", style: { overflowWrap: "anywhere" }, textContent: activeCustomer.name || "Pelanggan Nabila" }),
+          el("div", { className: "h3", style: { overflowWrap: "anywhere" }, textContent: activeCustomer.name || "Pelanggan Cosmetic" }),
           el("div", { className: "mono", style: { color: "var(--accent)", fontWeight: "700" }, textContent: code }),
           activeCustomer.email ? el("div", { className: "item-sub", textContent: activeCustomer.email }) : null
         ]),
@@ -541,7 +541,7 @@ export function renderCustomerView({
     if (giftBtn) giftBtn.appendChild(el("span", { className: "nav-badge", textContent: String(voucherTotal) }));
   }
 
-  // Muat riwayat transaksi & katalog hadiah aktif + cek apakah ada animasi stempel baru yang belum diputar
+  // Muat riwayat transaksi & hadiah aktif + cek apakah ada animasi stempel baru yang belum diputar
   Promise.all([fetchCustomerTransactions(activeCustomer.uid), fetchActiveRewards()])
     .then(([txs, rws]) => {
       transactionsList = txs || [];
@@ -568,7 +568,7 @@ export function renderCustomerView({
     .catch(() => {
       isLoadingData = false;
       if (activeTab === "hadiah" || activeTab === "riwayat") renderActiveTab();
-      showToast("Gagal memuat riwayat dan katalog hadiah. Coba buka ulang aplikasi.");
+      showToast("Gagal memuat riwayat dan hadiah. Coba buka ulang aplikasi.");
     });
 
   renderActiveTab();

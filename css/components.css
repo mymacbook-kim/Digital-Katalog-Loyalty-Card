@@ -1134,9 +1134,8 @@ button.item.selected { border-color: var(--accent); background: var(--tint); box
   display: block;
   width: 100%;
   aspect-ratio: 2 / 1;
-  object-fit: cover;
-  object-position: 50% 48%;
-  background: #B40001;
+  object-fit: contain;
+  background: #A90112;
 }
 
 .hero-panel {

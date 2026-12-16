@@ -3,6 +3,17 @@ import { el, clearNode, createQrElement, formatRupiah, showToast } from "../util
 import { resolveInstagramUrl } from "../config.js";
 import { setLabel } from "../icons.js";
 
+// Fallback stempel saat folder assets masih kosong (sebelum logo diunggah).
+const STAMP_FALLBACK_SVG =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#B40001" stroke="#E8C77B" stroke-width="4"/><path d="M18 33l9 9 19-20" stroke="#F7E7C6" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  );
+function stampFallback(img) {
+  img.onerror = null;
+  img.src = STAMP_FALLBACK_SVG;
+}
+
 export function createCard3DComponent({ customer, settings, onOpenQrModal, onFlipChange }) {
   const cardTarget = Number(customer?.cardTarget || settings?.stampTarget || 10);
   const stamps = Math.max(0, Math.min(cardTarget, Number(customer?.stamps || 0)));
@@ -21,7 +32,7 @@ export function createCard3DComponent({ customer, settings, onOpenQrModal, onFli
     className: "card3d-inner smooth-return",
     role: "button",
     tabIndex: "0",
-    "aria-label": `Kartu Member ${customer?.name || "Nabila"}. ${stamps} dari ${cardTarget} stempel. Ketuk kartu untuk membaliknya.`
+    "aria-label": `Kartu Member ${customer?.name || "Pelanggan"}. ${stamps} dari ${cardTarget} stempel. Ketuk kartu untuk membaliknya.`
   });
 
   function applyCardTransform(smooth = false) {
@@ -58,8 +69,9 @@ export function createCard3DComponent({ customer, settings, onOpenQrModal, onFli
       el("div", { className: "card-logo-box" }, [
         el("img", {
           src: "./assets/logo-kartu.svg",
-          alt: "NABILA COSMETIC",
-          className: "card-logo-img"
+          alt: "COSMETIC LOYALTY CARD",
+          className: "card-logo-img",
+          onerror: "this.style.display='none'"
         })
       ]),
       el("span", {
@@ -141,7 +153,8 @@ export function createCard3DComponent({ customer, settings, onOpenQrModal, onFli
               src: "./assets/favicon.svg",
               alt: `Stempel ${i + 1}`,
               className: "stamp-seal-icon",
-              style: { transform: `rotate(${rotDeg}deg)` }
+              style: { transform: `rotate(${rotDeg}deg)` },
+              onerror: (ev) => stampFallback(ev.currentTarget)
             })
           : isLast
             ? el("span", { className: "icon-text", icon: "gift", iconSize: 16, "aria-label": "Hadiah kartu penuh" })
@@ -302,7 +315,7 @@ export function openFlatQrModal({ uniqueCode, customerName, settings }) {
         const { downloadDataUrl } = await import("../utils.js");
         const dataUrl = await renderMemberCardPngDataUrl({
           uniqueCode: uniqueCode || "NBL-00000",
-          customerName: customerName || "Pelanggan Nabila",
+          customerName: customerName || "Pelanggan Cosmetic",
           settings
         });
         downloadDataUrl(`Kartu-Member-${uniqueCode || "NBL"}.png`, dataUrl);
@@ -355,7 +368,7 @@ export function openFlatQrModal({ uniqueCode, customerName, settings }) {
         }),
         el("div", {
           style: { fontSize: "var(--fs-sm)", fontWeight: "600", color: "#5B5254", marginBottom: "var(--s-5)" },
-          textContent: customerName || "Pelanggan Nabila"
+          textContent: customerName || "Pelanggan Cosmetic"
         }),
         el("div", { className: "stack-sm" }, [
           savePngBtn,

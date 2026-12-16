@@ -1,0 +1,144 @@
+rules_version = '2';
+
+// Aturan keamanan Firestore untuk Cosmetic Loyalty Card.
+//
+// Dua sumber peran:
+// 1) Custom claims (role, superAdmin) — diterbitkan server (Netlify Function juri-login).
+// 2) Dokumen staff/{email} — untuk staf yang masuk lewat Google tanpa custom claim.
+// Staf Google langsung berfungsi setelah emailnya ditambahkan ke koleksi staff.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function claimRole() {
+      return request.auth.token.role;
+    }
+
+    function emailLower() {
+      return isSignedIn() && request.auth.token.email != null
+        ? request.auth.token.email.lower()
+        : null;
+    }
+
+    function staffDocPath() {
+      return /databases/$(database)/documents/staff/$(emailLower());
+    }
+
+    function hasStaffDoc() {
+      return emailLower() != null && exists(staffDocPath());
+    }
+
+    function staffData() {
+      return get(staffDocPath()).data;
+    }
+
+    function staffActive() {
+      return hasStaffDoc() && staffData().active == true;
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn() && (
+        request.auth.token.superAdmin == true ||
+        (staffActive() && staffData().isSuperAdmin == true)
+      );
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        claimRole() == 'admin' ||
+        (staffActive() && staffData().role == 'admin')
+      );
+    }
+
+    function isCashier() {
+      return isSignedIn() && (
+        claimRole() == 'cashier' ||
+        (staffActive() && staffData().role == 'cashier')
+      );
+    }
+
+    function isStaff() {
+      return isAdmin() || isCashier() || isSuperAdmin();
+    }
+
+    function isStaffAdmin() {
+      return isSignedIn() && staffActive() && staffData().role == 'admin';
+    }
+
+    // Pelanggan hanya boleh mengubah tema kartu pada dokumennya sendiri.
+    function onlyThemeChanged() {
+      return request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly(['cardTheme', 'updatedAt']);
+    }
+
+    // Pengaturan toko: semua pengguna masuk boleh baca; hanya Super Admin boleh tulis.
+    match /settings/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isSuperAdmin();
+    }
+
+    // Katalog hadiah: dibaca semua yang masuk; tulis hanya Admin.
+    match /rewards/{rewardId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Staff: baca oleh staf atau pemilik emailnya.
+    // Super Admin bebas menulis; Admin biasa hanya boleh menambah/mengubah Kasir.
+    match /staff/{email} {
+      allow read: if isStaff() || (emailLower() != null && email == emailLower());
+      allow create: if isSuperAdmin() || (
+        isStaffAdmin()
+        && request.resource.data.role == 'cashier'
+        && request.resource.data.isSuperAdmin != true
+      );
+      allow update: if isSuperAdmin() || (
+        isStaffAdmin()
+        && resource.data.role == 'cashier'
+        && request.resource.data.role == 'cashier'
+        && request.resource.data.isSuperAdmin != true
+      );
+      allow delete: if isSuperAdmin();
+    }
+
+    // Pelanggan: baca pemilik/staf; buat pemilik; ubah staf atau pemilik (tema saja).
+    match /customers/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isStaff());
+      allow create: if isSignedIn() && request.auth.uid == uid;
+      allow update: if isStaff() || (isSignedIn() && request.auth.uid == uid && onlyThemeChanged());
+      allow delete: if isSuperAdmin();
+    }
+
+    // Data pribadi pelanggan (email, persetujuan): pemilik & staf.
+    match /customerPrivate/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isStaff());
+      allow create: if isSignedIn() && request.auth.uid == uid;
+      allow update: if isSignedIn() && (request.auth.uid == uid || isStaff());
+      allow delete: if isSuperAdmin();
+    }
+
+    // Kode unik pelanggan: perlu dibaca saat registrasi (cegah duplikat) & oleh staf;
+    // hanya pemilik kode yang boleh membuat.
+    match /codes/{code} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
+      allow delete: if isSuperAdmin();
+    }
+
+    // Transaksi: dibuat staf/pemilik, dibaca pemilik/staf, diubah staf (void), hapus Super Admin.
+    match /transactions/{txId} {
+      allow read: if isStaff() || (isSignedIn() && resource.data.customerUid == request.auth.uid);
+      allow create: if isStaff() || (isSignedIn() && request.resource.data.customerUid == request.auth.uid);
+      allow update: if isStaff();
+      allow delete: if isSuperAdmin();
+    }
+
+    // Default: tolak semuanya yang tidak tercakup di atas.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

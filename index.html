@@ -17,11 +17,12 @@
   </script>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Nabila Loyalty" />
-  <title>Nabila Cosmetic — Kartu Member Digital</title>
+  <meta name="apple-mobile-web-app-title" content="Cosmetic Loyalty Card" />
+  <title>Cosmetic Loyalty Card</title>
 
   <!-- Favicon & Apple Touch Icon -->
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+  <link rel="alternate icon" type="image/png" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
   <link rel="manifest" href="./manifest.json" />
 
@@ -41,9 +42,9 @@
     <header id="top-bar" class="topbar">
       <div class="topbar-inner">
         <div class="brand">
-          <img src="./assets/brand-icon.jpg" alt="Ikon Nabila Cosmetic" />
+          <img src="./assets/brand-icon.jpg" alt="Ikon Cosmetic Loyalty Card" />
           <div class="brand-text">
-            <span id="header-store-name" class="brand-name">Nabila Cosmetic</span>
+            <span id="header-store-name" class="brand-name">Cosmetic Loyalty Card</span>
             <span id="header-role-badge" class="brand-sub">Kartu Member</span>
           </div>
         </div>
@@ -77,6 +78,16 @@
   <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
 
   <!-- Modul utama -->
+  <script type="importmap">
+    {
+      "imports": {
+        "firebase/app": "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js",
+        "firebase/auth": "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js",
+        "firebase/firestore": "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js"
+      }
+    }
+  </script>
+  <script src="./js/firebase-config.js"></script>
   <script type="module" src="./js/app.js"></script>
 </body>
 </html>

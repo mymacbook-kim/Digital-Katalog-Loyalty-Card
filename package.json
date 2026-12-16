@@ -1,0 +1,9 @@
+{
+  "name": "cosmetic-loyalty-card",
+  "private": true,
+  "description": "Cosmetic Loyalty Card — digital loyalty card app (Firestore + Netlify)",
+  "scripts": {
+    "build": "node scripts/build-public.js",
+    "dev": "npm run build && python3 -m http.server 8000 --directory public"
+  }
+}

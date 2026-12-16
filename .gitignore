@@ -1,0 +1,19 @@
+.env
+.env.local
+.env.*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+node_modules/
+# Hasil build (dibuat ulang oleh `npm run build`, jangan di-commit)
+public/
+dist/
+*.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.pem
+
+# Local Netlify folder
+.netlify

@@ -67,7 +67,7 @@ export function renderCashierView({ currentUser, settings }) {
 
   function openRedeemRewardModal(cust) {
     if (!activeRewards.length) {
-      showToast("Belum ada hadiah aktif di katalog toko.");
+      showToast("Belum ada hadiah aktif di daftar hadiah toko.");
       return;
     }
 

@@ -1,7 +1,7 @@
 {
-  "name": "Nabila Cosmetic — Kartu Member Digital",
-  "short_name": "Nabila Loyalty",
-  "description": "Kartu Member Digital 3D & Stempel Hadiah Nabila Cosmetic",
+  "name": "Cosmetic Loyalty Card — Kartu Member Digital",
+  "short_name": "Cosmetic Loyalty",
+  "description": "Kartu Member Digital 3D & Stempel Hadiah Cosmetic Loyalty Card",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#120C0E",

@@ -1,67 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 220" width="680" height="220">
-  <defs>
-    <linearGradient id="nabilaGold" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#DFB257"/>
-      <stop offset="35%" stop-color="#FAE3A3"/>
-      <stop offset="65%" stop-color="#CFA046"/>
-      <stop offset="100%" stop-color="#F7DF9C"/>
-    </linearGradient>
-    <filter id="softDrop" x="-10%" y="-10%" width="120%" height="120%">
-      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000000" flood-opacity="0.38"/>
-    </filter>
-  </defs>
-  <!-- Latar Merah Marun Nabila (#B40001) -->
-  <rect width="680" height="220" rx="20" fill="#B40001"/>
-
-  <g filter="url(#softDrop)">
-    <!-- Mahkota Miring di Kiri Atas Lingkaran -->
-    <g transform="translate(26, 20) rotate(-32, 48, 42)" fill="url(#nabilaGold)">
-      <path d="M12 58 L4 26 L24 40 L36 16 L48 38 L62 16 L74 40 L92 24 L84 58 Z"/>
-      <rect x="12" y="61" width="72" height="5" rx="2.5"/>
-      <rect x="14" y="69" width="68" height="4" rx="2"/>
-      <circle cx="4" cy="22" r="3.5"/>
-      <circle cx="36" cy="12" r="4"/>
-      <circle cx="62" cy="12" r="4"/>
-      <circle cx="92" cy="20" r="3.5"/>
-    </g>
-
-    <!-- Medali Emas & Siluet Wanita Menghadap Kanan -->
-    <path fill="url(#nabilaGold)" d="M120 56 C86 56, 58 84, 58 118 C58 148, 78 172, 104 180 C94 166, 90 146, 96 126 C100 110, 108 94, 106 76 C112 92, 108 110, 102 128 C96 144, 98 164, 114 182 C120 184, 128 184, 134 182 C122 174, 114 158, 118 144 C126 146, 136 146, 140 142 C143 139, 140 133, 138 130 C142 128, 144 126, 143 123 C142 121, 140 119, 142 117 C144 115, 145 113, 142 111 C146 108, 148 106, 146 102 C144 99, 140 96, 138 88 C142 88, 145 87, 146 85 C143 86, 140 86, 138 84 C137 74, 134 64, 128 57 C160 60, 184 86, 184 118 C184 152, 158 180, 124 182 C164 182, 196 154, 196 118 C196 82, 162 56, 120 56 Z"/>
-
-    <!-- Huruf "NABILA" dalam Vector Path (Tanpa Ketergantungan Font Sistem) -->
-    <g fill="url(#nabilaGold)">
-      <!-- N dengan lengkungan kaligrafi atas & ekor melengkung bawah -->
-      <path d="M180 62 C202 56, 224 66, 238 88 L272 142 L272 78 C272 72, 268 70, 262 70 L262 66 L286 66 L286 70 C280 70, 277 72, 277 78 L277 162 C288 176, 302 182, 320 180 L320 184 C296 186, 278 176, 262 152 L232 104 L232 148 C232 154, 236 156, 242 156 L242 160 L216 160 L216 156 C222 156, 226 154, 226 148 L226 88 C214 70, 198 62, 180 66 Z"/>
-      <!-- A -->
-      <path d="M348 66 L354 66 L384 148 C387 154, 390 156, 396 156 L396 160 L366 160 L366 156 C372 156, 374 154, 372 148 L365 128 L333 128 L326 148 C324 154, 326 156, 332 156 L332 160 L310 160 L310 156 C315 156, 318 154, 321 148 Z M349 84 L335 122 L363 122 Z"/>
-      <!-- B -->
-      <path d="M412 66 L450 66 C468 66, 478 74, 478 88 C478 99, 470 107, 458 110 C473 113, 482 122, 482 136 C482 151, 470 160, 448 160 L412 160 L412 156 C418 156, 421 154, 421 148 L421 78 C421 72, 418 70, 412 70 Z M435 72 L435 108 L447 108 C459 108, 464 101, 464 89 C464 78, 458 72, 446 72 Z M435 114 L435 154 L449 154 C462 154, 468 147, 468 135 C468 122, 461 114, 447 114 Z"/>
-      <!-- I -->
-      <path d="M500 66 L532 66 L532 70 C525 70,523 72, 523 78 L523 148 C523 154, 525 156, 532 156 L532 160 L500 160 L500 156 C507 156, 509 154, 509 148 L509 78 C509 72, 507 70, 500 70 Z"/>
-      <!-- L -->
-      <path d="M548 66 L578 66 L578 70 C571 70, 569 72, 569 78 L569 154 L594 154 C604 154, 610 148, 614 136 L618 136 L614 160 L548 160 L548 156 C554 156, 556 154, 556 148 L556 78 C556 72, 554 70, 548 70 Z"/>
-      <!-- A -->
-      <path d="M644 66 L650 66 L676 148 C678 154, 680 156, 680 156 L680 160 L656 160 L656 156 C661 156, 663 154, 661 148 L655 128 L627 128 L621 148 C619 154, 621 156, 626 156 L626 160 L608 160 L608 156 C612 156, 615 154, 617 148 Z M641 84 L629 122 L653 122 Z"/>
-    </g>
-
-    <!-- Sub-Teks "C O S M E T I C" dalam Vector Path Putih Bersih -->
-    <g fill="#FFF8F0" transform="translate(342, 174)">
-      <!-- C -->
-      <path d="M16 4 C9 4, 4 9, 4 15 C4 21, 9 26, 16 26 C20 26, 23 24, 25 22 L27 24 C24 27, 20 29, 15 29 C7 29, 1 23, 1 15 C1 7, 7 1, 15 1 C20 1, 24 3, 27 6 L25 8 C23 6, 20 4, 16 4 Z"/>
-      <!-- O -->
-      <path d="M56 1 C64 1, 70 7, 70 15 C70 23, 64 29, 56 29 C48 29, 42 23, 42 15 C42 7, 48 1, 56 1 Z M56 4 C50 4, 45 9, 45 15 C45 21, 50 26, 56 26 C62 26, 67 21, 67 15 C67 9, 62 4, 56 4 Z"/>
-      <!-- S -->
-      <path d="M98 6 C96 4, 93 4, 90 5 C88 6, 87 9, 89 11 C91 12, 95 13, 98 15 C102 17, 103 22, 100 26 C97 29, 91 30, 86 27 C84 26, 82 24, 81 22 L84 20 C86 23, 89 26, 94 25 C97 25, 99 22, 98 19 C96 17, 92 16, 88 14 C84 12, 83 7, 86 4 C89 1, 95 1, 99 3 Z"/>
-      <!-- M -->
-      <path d="M122 2 L126 2 L135 20 L144 2 L148 2 L148 28 L145 28 L145 8 L136 25 L134 25 L125 8 L125 28 L122 28 Z"/>
-      <!-- E -->
-      <path d="M170 2 L187 2 L187 5 L173 5 L173 13 L185 13 L185 16 L173 16 L173 25 L188 25 L188 28 L170 28 Z"/>
-      <!-- T -->
-      <path d="M206 2 L226 2 L226 5 L218 5 L218 28 L214 28 L214 5 L206 5 Z"/>
-      <!-- I -->
-      <path d="M246 2 L250 2 L250 28 L246 28 Z"/>
-      <!-- C -->
-      <path d="M286 4 C279 4, 274 9, 274 15 C274 21, 279 26, 286 26 C290 26, 293 24, 295 22 L297 24 C294 27, 290 29, 285 29 C277 29, 271 23, 271 15 C271 7, 277 1, 285 1 C290 1, 294 3, 297 6 L295 8 C293 6, 290 4, 286 4 Z"/>
-    </g>
-  </g>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="title desc">
+<title id="title">Cosmetic Loyalty Card - Logo Utama</title><desc id="desc">Cosmetic Loyalty Card brand logo, editable vector artwork.</desc>
+<defs>
+      <linearGradient id="coral" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6b72"/><stop offset="1" stop-color="#f33f4d"/></linearGradient>
+      <linearGradient id="red" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c91420"/><stop offset="1" stop-color="#a90012"/></linearGradient>
+      <linearGradient id="cream" x1="0" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#fffaf3"/><stop offset="1" stop-color="#f9eadf"/></linearGradient>
+      <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7d995"/><stop offset="1" stop-color="#c98a38"/></linearGradient>
+      <linearGradient id="coralSheen" x1="0" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#ff8b8e" stop-opacity=".45"/><stop offset="1" stop-color="#ed3346" stop-opacity="0"/></linearGradient>
+      <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur in="SourceAlpha" stdDeviation="7"/><feOffset dy="5"/><feComponentTransfer><feFuncA type="linear" slope=".16"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    </defs>
+<rect x="20" y="20" width="1160" height="380" rx="185" fill="url(#red)" stroke="#e7bd7b" stroke-width="10" filter="url(#shadow)"/><path d="M45 315 Q220 242 390 344 T1165 290" fill="none" stroke="#f0a17c" stroke-width="19" opacity=".24"/><g transform="translate(73 38) scale(1.02)"><path d="M65 250 C18 183 35 91 104 47 C146 20 200 18 239 34 C163 25 91 87 85 155 C81 192 94 224 119 251" fill="none" stroke="#ad0615" stroke-width="7" stroke-linecap="round"/><path d="M164 34 C119 45 91 95 68 143 C44 193 52 242 92 269 C117 287 150 292 180 285 C143 258 126 218 133 176 C141 127 184 89 190 58 C192 47 183 37 164 34Z" fill="#fff7e9"/><path d="M174 47 C153 88 119 125 105 169 C92 209 108 246 146 273 C128 233 136 199 157 166 C180 130 205 89 196 61 C192 50 184 46 174 47Z" fill="#ad0615" opacity=".98"/><path d="M201 67 C191 111 169 143 160 176 C150 211 163 247 190 271 C177 234 186 203 205 169 C225 132 229 94 213 73 C209 68 205 66 201 67Z" fill="#fff7e9"/><path d="M211 91 C236 95 246 119 243 144 C241 160 251 169 263 177 C256 185 249 187 243 187 C244 198 240 208 231 213 C227 237 213 251 192 250 C179 249 168 241 161 231 C170 210 170 184 179 159 C187 132 193 108 211 91Z" fill="#fff7e9"/><path d="M220 164 Q230 160 236 165 Q228 171 220 168Z" fill="#ad0615"/><path d="M162 73 C142 119 115 158 112 197 C109 228 125 252 151 270 C131 233 139 200 158 165 C177 130 193 100 187 76Z" fill="#ad0615" opacity=".96"/></g><path d="M345 92 V328" stroke="#f4d28c" stroke-width="5" stroke-linecap="round"/><text x="405" y="190" fill="#fff7e9" font-family="Georgia, Times New Roman, serif" font-size="82" letter-spacing="-1">Cosmetic</text><text x="405" y="286" fill="#fff7e9" font-family="Georgia, Times New Roman, serif" font-size="82" letter-spacing="-1">Loyalty Card</text><path d="M 1080 119 C 1083.0 139.5 1084.5 141.0 1105 144 C 1084.5 147.0 1083.0 148.5 1080 169 C 1077.0 148.5 1075.5 147.0 1055 144 C 1075.5 141.0 1077.0 139.5 1080 119Z" fill="#f4d28c"/>
 </svg>
